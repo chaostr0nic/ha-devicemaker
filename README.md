@@ -1,0 +1,73 @@
+# DeviceMaker
+
+**Turning sensor data into device awareness.**
+
+DeviceMaker is a local Home Assistant custom integration that derives virtual device activity from existing sensor entities. It creates entries in the Home Assistant device registry without requiring dedicated smart appliances, MQTT or cloud services.
+
+## Device profiles
+
+| Profile | Input signals |
+| --- | --- |
+| Wood stove | Ceiling temperature and one or more room temperature sensors |
+| Shower | Humidity, optional window contact, extractor fan and temperature |
+| Washing machine | Existing activity entity or power measurement |
+| Dryer | Power measurement |
+| Cooktop | Extractor fan activity inferred from power measurement |
+| Dishwasher | Power measurement |
+
+## Status
+
+All six profiles implement activity detection and expose a status, active indicator, detection switch, timestamps, current and last runtime, completed-cycle count and cumulative completed runtime. The automated tests use synthetic readings, not calibrated household traces. See [the specification](SPECIFICATION.md) and [roadmap](ROADMAP.md).
+
+### Choosing inputs and settings
+
+- **Washer and dryer:** `Needs unloading` stays on after an observed cycle completes, including across restart. Use `Mark as unloaded`, or select a binary sensor: its next off-to-on transition acknowledges the load. A door already open or a motion sensor already on at completion must switch off and on again. Room motion is a reminder acknowledgement, not proof someone emptied the machine. A new confirmed start clears an old reminder.
+- **Dishwasher:** To infer drying, set the drying power ceiling high enough to include the drying pulses and the confirmation time longer than ordinary wash pauses in that range. Optionally enter the typical seconds *from confirmation to completion* to get an estimated end timestamp. A return above the ceiling cancels the phase and estimate. The separate pending transition deadline shows the actual quiet-time finish decision: a pulse above stop power cancels that deadline until standby resumes.
+- **Shower:** `Humidity above baseline` is the current relative humidity minus the learned idle value, in percentage points. The baseline follows gradual changes in idle readings, freezes during a detected shower and drying, and does not require weather data. The optional adaptation time controls how quickly it follows local changes; leaving it blank uses the trend window.
+- **Cooktop:** The pending transition timestamp shows when sustained extractor operation will confirm cooking. If the fan stops or enters the configured light-only range before confirmation, the start deadline clears.
+- **Wood stove:** `Burn history` shows the latest end time. Its `burns` attribute contains the most recent 20 observed cycles, newest first, including start/end, burning and cooldown seconds, and completion or interruption reason. Interrupted observations do not increase completed totals.
+
+On a device with activity detection, open **Diagnostics → Detection reason** to see why its status is being reported. For example, a stove can be off because of the outdoor cutoff, and a dishwasher can remain active while waiting for uninterrupted standby after drying. The reason remains readable when a required source is unavailable. Automations can continue to use the existing status entity.
+
+The stove form lets you assign the device to a Home Assistant area and edit all four thresholds: OFF difference (3 °C), burning rise (+2 °C/h), cooling slope (−1 °C/h) and burning difference (5 °C). To display a CO detector's own alarm in the stove status, select its optional carbon monoxide **binary sensor**, not its temperature or ppm sensor. While that alarm is on it takes priority over thermal status. An unavailable alarm makes status unavailable; neither condition changes burning-time statistics.
+
+- **Wood stove:** A single temperature sensor is sufficient. Burning starts when its 20-minute trend exceeds the rise threshold and, if configured, the temperature reaches the minimum. A falling trend during a burn indicates cooldown. Without a minimum, a neutral trend means off; with a minimum the stove can stay active or cooling on a plateau until the reading falls below the limit. The initial trend requires two readings. Optionally add room temperature sensors to use the original ceiling-minus-room rules instead. All selected references must be available. Existing device and status IDs are preserved.
+- **Tuning stove OFF:** the first rule checks whether the difference is *below* the configured OFF threshold (default 3 °C). Observe the difference with the stove completely cold. If it regularly settles at 4 °C, for example, try a threshold slightly above 4 °C and verify it against a real burn. A higher cutoff also delays burning detection until the difference reaches it. Cooldown and reheating are part of the same cycle until OFF; only burning time contributes to runtime.
+- **Summer heat:** in stove setup or **Reconfigure**, select your local weather entity (current temperature) or an outdoor temperature sensor and enter a cutoff, for example `15` °C. At 15 °C or warmer, thermal status is `off`, even mid-burn; an interrupted burn is not counted. Separately, select a Home Assistant **Season** sensor and the seasons in which new burns may start. A season change alone lets a burn finish. Leave either pair blank if you do not want that restriction. The CO alarm can still be displayed.
+
+- **Washer:** select a power sensor, an on/off activity sensor, or both on the same device. With both, either input can start a wash; completion requires both the activity sensor to be off and power to stay at or below the stop threshold for the full stop delay. Defaults: start at 10 W, stop at 5 W after 120 seconds. Binary-only operation follows the activity sensor directly. For a completion notification, trigger on `active` → `finished` and keep the finished hold positive (default 300 seconds).
+- **Dishwasher:** select the smart plug's power sensor. The initial start threshold is 10 W for 30 seconds. New devices wait for drying by default: status stays `active` until power has remained at or below 1 W for 600 seconds. A reported 2 W pulse resets the quiet time. Adjust this interval to exceed pauses during the program. For passive drying after door opening, turn off **Wait for drying to finish** to use the normal stop delay (default 120 seconds) instead. Use `active` → `finished` for notifications; the default finished hold is 5 minutes. Existing entries keep their configured stop behavior until drying detection is enabled.
+- **Power-based appliances:** measure standby and active consumption. Enter a start threshold above the stop threshold, both in watts. Set the start delay to reject spikes and the stop delay longer than the low-power pauses you want to tolerate. An optional cumulative energy meter provides last-cycle energy in kWh. A missing or reset meter does not terminate activity.
+- **Cooktop:** measure extractor standby, lighting alone, each fan speed and light plus fan. If necessary, enter both bounds of the light-only range. Fan operation must continue for more than five minutes by default. Overlapping light-only and fan readings cannot distinguish cooking; neither can this profile detect cooking without the extractor or distinguish after-run.
+- **Shower:** select a bathroom hygrometer. The initial settings use a 3-minute window, a rise of 2 percentage points/minute for 30 seconds, and a flat or falling trend for 60 seconds to confirm the end. Drying ends within 3 percentage points of the idle baseline. Adjust the window to the sensor's reporting interval. To track ventilation separately, select a window contact, an extractor fan or both. An open window or a running fan counts as ventilation; neither ends the shower.
+- **Source freshness:** use a maximum age only if the primary sensor reports periodically. The integration stops detection on a missing or expired required reading rather than completing a cycle. Interrupted cycles are not counted after a restart.
+
+## Test installation
+
+Install DeviceMaker manually on a **Home Assistant Core 2026.12.0 test instance**. You need access to its configuration files and suitable source entities for the chosen profile. No HACS, Python package installation, or `configuration.yaml` changes are required.
+
+**Upgrading from this project's Sentio test build:** Home Assistant treats `devicemaker` as a separate integration. Back up your test instance and record the old sources, settings and automation references. Install DeviceMaker alongside the old build, recreate your devices, verify their readings, and switch automations to the new devices and entities. New entries have new device IDs and start with fresh cycle statistics. Keep the old entries until you have verified the transition; removing them deletes their saved statistics. DeviceMaker does not modify entries belonging to the unrelated [astrandb/sentio](https://github.com/astrandb/sentio) integration.
+
+1. Download and extract this repository from the `main` branch, or update your local clone with `git pull --ff-only`.
+2. Open the Home Assistant configuration directory: the folder that contains `configuration.yaml`. On Home Assistant OS, you can open the `config` share from your computer using the [Samba share app](https://github.com/home-assistant/addons/tree/master/samba). For Home Assistant Container, open the host directory mounted at `/config`.
+3. Create a `custom_components` folder there if it does not exist. From the downloaded repository's `custom_components` folder, copy the **entire `devicemaker` folder**, including `translations`, into the instance's `custom_components` folder. Check that `custom_components/devicemaker/manifest.json` exists relative to `configuration.yaml`; there should be no extra repository or `devicemaker` folder in that path.
+4. Restart Home Assistant from **Settings → System → power menu → Restart Home Assistant**. Reloading YAML does not load a newly installed integration.
+5. After the restart, go to **Settings → Devices & services → Add integration**, search for **DeviceMaker**, and select a profile. Name the device, select its inputs and enter any detection settings. Repeat for additional devices.
+
+**Verify the installation:** For a configured wood stove, check the displayed room average, temperature difference and ceiling trend against your sensors. For a binary washing machine, start the source at `off`, switch it `on`, then `off`: the status should move through `active` to `finished` (if the hold is positive), and the completed-cycle count should increase once. Use **⋮ → Reconfigure** to change a source without replacing the device.
+
+If DeviceMaker does not appear in **Add integration**, check the `manifest.json` path in step 3, confirm Home Assistant restarted, then refresh the browser. Check **Settings → System → Logs** for `devicemaker` if it still does not appear.
+
+## Development
+
+For development, use Python 3.14.10 in a virtual environment on Linux. Install `requirements-dev.txt` and run `python -m pytest` and `ruff check .` from the repository root.
+
+To package a reviewed **committed** version for a test installation, run `git archive --format=zip --output=devicemaker-test.zip HEAD:custom_components/devicemaker`. Extract that archive into the test instance's `custom_components/devicemaker/` directory; `manifest.json` is at the archive root. The archive excludes uncommitted changes. This is a manual installation package, not a published release.
+
+## Safety
+
+Activity is inferred, not directly measured. DeviceMaker is not a fire, smoke, CO, appliance safety or security monitoring system. Do not use its estimates as safety interlocks.
+
+## License
+
+A distribution license has not yet been selected.

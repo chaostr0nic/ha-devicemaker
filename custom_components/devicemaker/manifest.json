@@ -1,0 +1,11 @@
+{
+  "domain": "devicemaker",
+  "name": "DeviceMaker",
+  "codeowners": ["@chaostr0nic"],
+  "config_flow": true,
+  "documentation": "https://github.com/chaostr0nic/ha-devicemaker#readme",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/chaostr0nic/ha-devicemaker/issues",
+  "version": "0.1.0"
+}
