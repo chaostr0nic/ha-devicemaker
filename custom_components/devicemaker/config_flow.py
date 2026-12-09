@@ -242,6 +242,11 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors:
                 options = initial_options(data, entry.options if entry else None)
                 if entry:
+                    if self._mode == "pc" and any(
+                        entry.data.get(key) != data.get(key)
+                        for key in ("source", "socket")
+                    ):
+                        options.pop("auto_socket_off", None)
                     result = self.async_update_reload_and_abort(
                         entry, title=name, data=data, options=options
                     )

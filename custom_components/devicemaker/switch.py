@@ -21,6 +21,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     keys = ["wait_for_drying"] if entry.runtime_data.mode == "dishwasher" else []
+    if "socket" in entry.data:
+        keys.append("auto_socket_off")
     if "season_source" in entry.data:
         keys.extend(f"allow_{season}" for season in SEASONS)
     remove_unused_entities(entry.runtime_data, "switch", ["enabled", *keys])
@@ -37,7 +39,7 @@ class TuningSwitch(DeviceMakerEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        if self.key == "wait_for_drying":
+        if self.key in ("wait_for_drying", "auto_socket_off"):
             return self.runtime.entry.options.get(self.key, False)
         return (
             self.key.removeprefix("allow_")
@@ -46,7 +48,7 @@ class TuningSwitch(DeviceMakerEntity, SwitchEntity):
 
     def _set(self, enabled: bool) -> None:
         options = initial_options(self.runtime.entry.data, self.runtime.entry.options)
-        if self.key == "wait_for_drying":
+        if self.key in ("wait_for_drying", "auto_socket_off"):
             options[self.key] = enabled
         else:
             season = self.key.removeprefix("allow_")

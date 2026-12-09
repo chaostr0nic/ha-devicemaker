@@ -112,6 +112,9 @@ class Detector:
             self._shower(value, now, sample)
             return
         binary = self.mode == "washing_machine_binary"
+        if self.mode == "pc":
+            self.state = "active" if value > 0 else "off"
+            return
         start = activity_on or value >= (1 if binary else self.settings["start_watts"])
         stop = self.idle_input(value, activity_on)
         if stop:

@@ -40,7 +40,12 @@ The user verified setup and reconfiguration in English and German on the local C
 ## Phase 5 — Cooktop
 - [x] Record household hood readings (0/4/140/151/155 W; lighting integrated into fan levels).
 - [x] Support direct cooktop metering and independently debounced extractor levels with adjustable two-minute indirect confirmation.
-- [ ] Validate against real usage and document inference limitations.
+- [x] Validate extractor-only cooking detection in household use and document inference limitations.
+- [ ] Validate direct cooktop metering on an installation with a direct meter.
+
+## PC
+- [x] Implement power-based PC sessions, optional energy measurement and opt-in socket shutdown on a falling power edge.
+- [ ] Verify socket shutdown and BIOS power-on together on the household PC.
 
 ## Phase 6 — Statistics and release readiness
 - [x] Implement persistent cycle counts, timestamps and runtimes for detector-backed devices.

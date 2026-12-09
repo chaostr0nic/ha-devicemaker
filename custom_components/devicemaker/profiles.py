@@ -1,6 +1,14 @@
 """Inputs and settings shared by configuration and the runtime."""
 
-PROFILES = ("wood_stove", "shower", "washing_machine", "dryer", "dishwasher", "cooktop")
+PROFILES = (
+    "wood_stove",
+    "shower",
+    "washing_machine",
+    "dryer",
+    "dishwasher",
+    "cooktop",
+    "pc",
+)
 APPLIANCES = ("washing_machine", "dryer", "dishwasher")
 LAUNDRY = ("washing_machine", "washing_machine_binary", "dryer")
 
@@ -42,6 +50,8 @@ def inputs(mode: str) -> dict[str, tuple[str, str | None]]:
     if mode == "washing_machine":
         bindings["activity_source"] = ("binary_sensor", None)
     bindings["energy"] = ("sensor", "energy")
+    if mode == "pc":
+        bindings["socket"] = ("switch", None)
     if mode in LAUNDRY:
         bindings["unload_source"] = ("binary_sensor", None)
     return bindings

@@ -7,7 +7,8 @@
         "washing_machine": "Washing machine",
         "dryer": "Dryer",
         "dishwasher": "Dishwasher",
-        "cooktop": "Cooktop"
+        "cooktop": "Cooktop",
+        "pc": "PC"
       }
     }
   },
@@ -35,6 +36,7 @@
           "direct_power": "Cooktop power – direct measurement",
           "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
+          "socket": "PC socket switch (optional)",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
@@ -75,6 +77,7 @@
           "direct_power": "Cooktop power – direct measurement",
           "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
+          "socket": "PC socket switch (optional)",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
@@ -148,7 +151,7 @@
       "transition_at": {"name": "Status confirmation due"},
       "drying_estimated_end": {"name": "Estimated drying end"},
       "baseline_humidity": {"name": "Idle humidity baseline"},
-      "humidity_excess": {"name": "Humidity above baseline (percentage points)"},
+      "humidity_excess": {"name": "Humidity above baseline"},
       "burn_history": {"name": "Burn history", "state": {"empty": "No recorded burns yet", "completed": "Last burn completed", "interrupted": "Last burn interrupted"}},
       "detection_reason": {
         "name": "Detection reason",
@@ -259,6 +262,7 @@
       "enabled": {
         "name": "Detection enabled"
       },
+      "auto_socket_off": {"name": "Turn off socket after PC shutdown"},
       "wait_for_drying": {
         "name": "Wait for drying to finish"
       },
@@ -318,6 +322,7 @@
       "hood_speed_3": {"name": "Extractor: speed 3 from"},
       "hood_settle": {"name": "Extractor level confirmation time"},
       "hood_run_delay": {"name": "Fan runtime before cooktop is active"},
+      "socket_cutoff": {"name": "Turn off socket below"},
       "start_watts": {
         "name": "Start threshold"
       },

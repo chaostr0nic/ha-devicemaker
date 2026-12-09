@@ -466,11 +466,15 @@ async def test_idle_shower_trend_expires(
     now += 21  # First sample just left the 30-second window.
     await asyncio.sleep(0)
     await asyncio.sleep(0)
-    assert hass.states.get(rate).state == "unknown"
+    assert float(hass.states.get(rate).state) == 0
+    assert entry.runtime_data.detector.rate is None
     assert entry.runtime_data.detector.state == "off"
     hass.states.async_set("sensor.humidity", "45.2", HUMIDITY)
     await hass.async_block_till_done()
     assert float(hass.states.get(rate).state) == 0
+    hass.states.async_set("sensor.humidity", "unavailable", HUMIDITY)
+    await hass.async_block_till_done()
+    assert hass.states.get(rate).state == "unknown"
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_stop(force=True)
 

@@ -7,7 +7,8 @@
         "washing_machine": "Waschmaschine",
         "dryer": "Trockner",
         "dishwasher": "Geschirrspüler",
-        "cooktop": "Kochfeld"
+        "cooktop": "Kochfeld",
+        "pc": "PC"
       }
     }
   },
@@ -35,6 +36,7 @@
           "direct_power": "Leistung des Kochfelds – direkte Messung",
           "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
+          "socket": "Schalter der PC-Steckdose (optional)",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
@@ -75,6 +77,7 @@
           "direct_power": "Leistung des Kochfelds – direkte Messung",
           "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
+          "socket": "Schalter der PC-Steckdose (optional)",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
@@ -148,7 +151,7 @@
       "transition_at": {"name": "Statusbestätigung fällig"},
       "drying_estimated_end": {"name": "Voraussichtliches Trocknungsende"},
       "baseline_humidity": {"name": "Basisfeuchte im Ruhezustand"},
-      "humidity_excess": {"name": "Luftfeuchte über Basiswert (Prozentpunkte)"},
+      "humidity_excess": {"name": "Luftfeuchte über Basiswert"},
       "burn_history": {"name": "Brennverlauf", "state": {"empty": "Noch kein Abbrand aufgezeichnet", "completed": "Letzter Abbrand abgeschlossen", "interrupted": "Letzter Abbrand unterbrochen"}},
       "detection_reason": {
         "name": "Erkennungsgrund",
@@ -259,6 +262,7 @@
       "enabled": {
         "name": "Erkennung aktiviert"
       },
+      "auto_socket_off": {"name": "Steckdose nach dem Herunterfahren ausschalten"},
       "wait_for_drying": {
         "name": "Auf das Ende der Trocknung warten"
       },
@@ -318,6 +322,7 @@
       "hood_speed_3": {"name": "Haube: Stufe 3 ab"},
       "hood_settle": {"name": "Bestätigungszeit der Haubenstufe"},
       "hood_run_delay": {"name": "Lüfterlaufzeit bis Kochfeld an"},
+      "socket_cutoff": {"name": "Steckdose ausschalten unter"},
       "start_watts": {
         "name": "Einschaltschwelle"
       },

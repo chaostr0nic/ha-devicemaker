@@ -163,6 +163,15 @@ class DeviceRuntime:
                 else self.hass.states.get(source)
             )
             state = self.states[source]
+            if (
+                source == self.sources.get("source")
+                and "socket" in self.sources
+                and self.entry.options.get("auto_socket_off")
+                and event.data.get("new_state") is not None
+            ):
+                self._pc_power_changed(
+                    event.data.get("old_state"), event.data["new_state"]
+                )
             self.evaluate(
                 sample=source
                 in (
@@ -214,6 +223,47 @@ class DeviceRuntime:
                 self.detector.state = "finished"
                 self.detector.finished_until = self.hass.loop.time() + remaining
         self.evaluate(sample=True)
+
+    def _pc_power_changed(self, old: State | None, new: State) -> None:
+        """Only a live falling power edge may request socket shutdown."""
+        before, after = reading(old, "power"), reading(new, "power")
+        limit = self.entry.options["socket_cutoff"]
+        if (
+            old is None
+            or before is None
+            or after is None
+            or not after < limit <= before
+        ):
+            return
+        socket_id = self.sources["socket"]
+        socket = self.hass.states.get(socket_id)
+        if (
+            socket is None
+            or reading(socket, None) != 1
+            or socket.last_changed > old.last_reported
+        ):
+            return
+        max_age = self.entry.options.get("max_age")
+        if (
+            max_age is not None
+            and (new.last_reported - old.last_reported).total_seconds() >= max_age
+        ):
+            return
+
+        async def turn_off() -> None:
+            if (
+                not self.closed
+                and self.stats["enabled"]
+                and self.entry.options.get("auto_socket_off")
+                and self.entry.options["socket_cutoff"] == limit
+                and self.hass.states.get(socket_id) is socket
+                and self.hass.states.get(new.entity_id) is new
+            ):
+                await self.hass.services.async_call(
+                    "switch", "turn_off", target={"entity_id": socket_id}, blocking=True
+                )
+
+        self.entry.async_create_task(self.hass, turn_off(), "PC socket shutdown")
 
     @callback
     def close(self) -> None:
@@ -747,8 +797,15 @@ class DeviceRuntime:
                 if self.available and self.detector.state != "unknown"
                 else None
             )
-        if key == "temperature_rate":
-            return self.stove_trend.rate
+        if key in ("temperature_rate", "humidity_rate"):
+            if not self.stats["enabled"] or self.values.get("source") is None:
+                return None
+            rate = (
+                self.stove_trend.rate
+                if key == "temperature_rate"
+                else self.detector.rate
+            )
+            return rate if rate is not None else 0.0
         if key == "current_runtime":
             if self.burning_seconds is not None:
                 return self.burning_seconds + (
@@ -770,8 +827,6 @@ class DeviceRuntime:
         if key == "since_shower":
             end: datetime | None = self.sensor_value("last_end")
             return (dt_util.utcnow() - end).total_seconds() if end else None
-        if key == "humidity_rate":
-            return self.detector.rate
         if key in self.values:
             return self.values[key]
         return self.stats.get(key)

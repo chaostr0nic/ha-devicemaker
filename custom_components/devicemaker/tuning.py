@@ -71,6 +71,12 @@ def initial_options(data: Mapping, saved: Mapping | None) -> dict[str, Any]:
     if mode == "dishwasher":
         options.update(wait_for_drying=saved is None, drying_delay=600)
     options.update(saved or {})
+    if mode == "pc":
+        if "socket" in data:
+            options.setdefault("socket_cutoff", 1)
+        else:
+            options.pop("socket_cutoff", None)
+            options.pop("auto_socket_off", None)
     if mode == "cooktop" and saved is not None and "hood_run_delay" not in saved:
         # Older entries used their sole power input and start delay for the hood.
         old_start = options["start_watts"]

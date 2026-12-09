@@ -64,7 +64,7 @@ async def async_setup_entry(
             keys.append("direct_power")
     elif entry.data["mode"] != "washing_machine_binary":
         keys.append("power")
-    if entry.data["profile"] != "wood_stove":
+    if entry.data["profile"] not in ("wood_stove", "pc"):
         keys.append("transition_at")
     remove_unused_entities(entry.runtime_data, "sensor", keys)
     async_add_entities(ActivitySensor(entry.runtime_data, key) for key in keys)
@@ -179,7 +179,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "last_energy": (SensorDeviceClass.ENERGY, "kWh"),
                 "humidity_rate": (None, "%/min"),
                 "baseline_humidity": (SensorDeviceClass.HUMIDITY, "%"),
-                "humidity_excess": (None, "pp"),
+                "humidity_excess": (None, "%"),
             }[key]
         if key == "power" and runtime.mode == "cooktop":
             self._attr_translation_key = "hood_power"

@@ -15,6 +15,7 @@ from .tuning import initial_options, number_keys, updated_limits
 # Unit, minimum, maximum and input increment. Retain the range of saved
 # values from the original unrestricted setup form.
 RANGES = {
+    "socket_cutoff": ("W", 0.1, 20, 0.1),
     "hood_light_watts": ("W", 0.1, 150, 0.1),
     "hood_speed_1": ("W", 1, 400, 0.5),
     "hood_speed_2": ("W", 1, 400, 0.5),
@@ -32,9 +33,9 @@ RANGES = {
     "burn_delta": ("°C", 0, 25, 0.1),
     "burn_rate": ("°C/h", 0.1, 25, 0.1),
     "cool_rate": ("°C/h", -25, -0.1, 0.1),
-    "rise_rate": ("pp/min", 0.1, 10, 0.1),
-    "end_rate": ("pp/min", -10, 10, 0.1),
-    "dry_margin": ("pp", 0, 20, 0.1),
+    "rise_rate": ("%/min", 0.1, 10, 0.1),
+    "end_rate": ("%/min", -10, 10, 0.1),
+    "dry_margin": ("%", 0, 20, 0.1),
     "trend_seconds": ("s", 5, 1800, 5),
     "baseline_seconds": ("s", 5, 3600, 5),
     "max_age": ("s", 5, 7200, 5),
@@ -70,8 +71,8 @@ class TuningNumber(DeviceMakerEntity, NumberEntity):
             "s": "mdi:timer-outline",
             "°C": "mdi:thermometer",
             "°C/h": "mdi:thermometer-lines",
-            "pp/min": "mdi:water-percent",
-            "pp": "mdi:water-percent",
+            "%/min": "mdi:water-percent",
+            "%": "mdi:water-percent",
         }[unit]
         value = self.native_value
         self._attr_native_unit_of_measurement = unit
