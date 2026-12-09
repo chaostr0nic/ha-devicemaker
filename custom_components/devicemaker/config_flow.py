@@ -1,103 +1,24 @@
 """Configure and reconfigure local virtual devices."""
 
-from datetime import timedelta
-from math import isfinite
 from typing import Any
 
 import probatio as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import section
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     AreaSelector,
-    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
 )
 
 from .const import DOMAIN
-from .profiles import PROFILES, inputs, profile_for, settings
-from .stove import SEASONS, STOVE_THRESHOLDS
-
-NUMBER = NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
-PROFILE_DEFAULTS = {
-    "shower": {
-        "rise_rate": 2,
-        "trend_seconds": 180,
-        "start_delay": 30,
-        "end_rate": 0,
-        "stop_delay": 60,
-        "dry_margin": 3,
-    },
-    "dryer": {
-        "start_watts": 20,
-        "start_delay": 30,
-        "stop_watts": 5,
-        "stop_delay": 300,
-        "finished_hold": 300,
-    },
-    "washing_machine": {
-        "start_watts": 10,
-        "start_delay": 0,
-        "stop_watts": 5,
-        "stop_delay": 120,
-        "finished_hold": 300,
-    },
-    "cooktop": {
-        "start_watts": 20,
-        "start_delay": 300,
-        "stop_watts": 5,
-        "stop_delay": 10,
-    },
-    "dishwasher": {
-        "start_watts": 10,
-        "start_delay": 30,
-        "stop_watts": 1,
-        "stop_delay": 120,
-        "finished_hold": 300,
-    },
-}
-
-FORM_SECTIONS = {
-    "stove_limits": (
-        "minimum_temperature",
-        "off_delta",
-        "burn_rate",
-        "cool_rate",
-        "burn_delta",
-    ),
-    "stove_season": (
-        "outdoor_source",
-        "outdoor_cutoff",
-        "season_source",
-        "allowed_seasons",
-    ),
-    "humidity_limits": (
-        "trend_seconds",
-        "rise_rate",
-        "end_rate",
-        "dry_margin",
-        "baseline_seconds",
-    ),
-    "power_limits": ("start_watts", "stop_watts"),
-    "timing": ("start_delay", "stop_delay", "finished_hold"),
-    "drying_limits": (
-        "wait_for_drying",
-        "drying_delay",
-        "drying_watts",
-        "drying_start_delay",
-        "drying_duration",
-    ),
-    "hood_light": ("light_min_watts", "light_max_watts"),
-}
+from .profiles import PROFILES, inputs, profile_for
+from .tuning import initial_options
 
 
 def source_reference(
@@ -121,19 +42,6 @@ def source_reference(
     ):
         return None
     return item.id if item else entity_id
-
-
-TIME_SETTINGS = {
-    "start_delay",
-    "stop_delay",
-    "finished_hold",
-    "max_age",
-    "trend_seconds",
-    "drying_delay",
-    "drying_start_delay",
-    "drying_duration",
-    "baseline_seconds",
-}
 
 
 class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -192,7 +100,7 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         for key, (domain, device_class) in sources.items():
             if key in ("season_source", "outdoor_source", "co_alarm"):
-                continue  # Present the optional stove controls after the thresholds.
+                continue  # Present the optional stove controls after the primary sensors.
             selector = EntitySelectorConfig(domain=domain)
             if key == "fan":
                 selector = EntitySelectorConfig(
@@ -202,45 +110,12 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                 selector["device_class"] = device_class
             field = vol.Required if key == "source" and not washer else vol.Optional
             schema[field(field_name(key))] = EntitySelector(selector)
-        preset = PROFILE_DEFAULTS.get(self._mode, {})
-        for key in settings(self._mode):
-            field = vol.Required(key)
-            if key in preset:
-                default = entry.options.get(key, preset[key]) if entry else preset[key]
-                field = vol.Required(key, default=default)
-            schema[field] = NUMBER
-        if self._mode == "dishwasher":
-            # Preserve the normal stop delay for entries created before this option.
-            drying_enabled = (
-                entry.options.get("wait_for_drying", False) if entry else True
-            )
-            drying_delay = entry.options.get("drying_delay", 600) if entry else 600
-            schema[vol.Required("wait_for_drying", default=drying_enabled)] = (
-                BooleanSelector()
-            )
-            schema[vol.Required("drying_delay", default=drying_delay)] = NUMBER
-            schema[vol.Optional("drying_watts")] = NUMBER
-            schema[vol.Optional("drying_start_delay")] = NUMBER
-            schema[vol.Optional("drying_duration")] = NUMBER
-        if self._mode == "shower":
-            schema[vol.Optional("baseline_seconds")] = NUMBER
-        if self._mode == "cooktop":
-            schema[vol.Optional("light_min_watts")] = NUMBER
-            schema[vol.Optional("light_max_watts")] = NUMBER
         if self._mode == "wood_stove":
             schema[vol.Optional("room_sources")] = EntitySelector(
                 EntitySelectorConfig(
                     domain="sensor", device_class="temperature", multiple=True
                 )
             )
-            schema[vol.Optional("minimum_temperature")] = NUMBER
-            for key, default in STOVE_THRESHOLDS.items():
-                schema[
-                    vol.Required(
-                        key,
-                        default=entry.options.get(key, default) if entry else default,
-                    )
-                ] = NUMBER
             schema[vol.Optional("outdoor_source")] = EntitySelector(
                 EntitySelectorConfig(
                     filter=[
@@ -249,33 +124,18 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                     ]
                 )
             )
-            schema[vol.Optional("outdoor_cutoff")] = NUMBER
             schema[vol.Optional("season_source")] = EntitySelector(
                 EntitySelectorConfig(
                     filter={"domain": "sensor", "integration": "season"}
                 )
             )
-            seasons = (
-                entry.options.get("allowed_seasons", ["autumn", "winter"])
-                if entry
-                else ["autumn", "winter"]
-            )
-            schema[vol.Optional("allowed_seasons", default=seasons)] = SelectSelector(
-                SelectSelectorConfig(
-                    options=list(SEASONS), multiple=True, translation_key="seasons"
-                )
-            )
-        else:
-            schema[vol.Optional("max_age")] = NUMBER
         if "co_alarm" in sources:
-            domain, device_class = sources["co_alarm"]
             schema[vol.Optional("co_alarm")] = EntitySelector(
-                EntitySelectorConfig(domain=domain, device_class=device_class)
+                EntitySelectorConfig(domain="binary_sensor")
             )
         defaults: dict[str, Any] = {}
         device = None
         if entry:
-            defaults.update(entry.options)
             defaults["name"] = entry.title
             device = dr.async_get(self.hass).async_get_device_by_identifier(
                 (DOMAIN, entry.entry_id), entry.entry_id
@@ -304,8 +164,6 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if values is not None:
             values = dict(values)
-            for group in FORM_SECTIONS:
-                values.update(values.pop(group, {}))
             defaults = values
             name = values["name"].strip()
             if not name:
@@ -370,88 +228,8 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                 data.get("activity_source"),
             ):
                 errors["unload_source"] = "invalid_source"
-            options = {
-                k: v
-                for k, v in values.items()
-                if k
-                not in (
-                    "name",
-                    "area_id",
-                    "room_sources",
-                    "stove_temperature",
-                    "washer_power",
-                    "humidity_source",
-                )
-                and k not in sources
-            }
-            if data["mode"] == "washing_machine_binary":
-                for key in ("start_watts", "stop_watts", "start_delay", "stop_delay"):
-                    options.pop(key, None)
-            if stove and "season_source" not in data:
-                options.pop("allowed_seasons", None)
-            if stove and entry and "max_age" in entry.options:
-                options["max_age"] = entry.options["max_age"]
-            for k, v in options.items():
-                if k == "allowed_seasons":
-                    if not set(v).issubset(SEASONS):
-                        errors[k] = "invalid_setting"
-                    continue
-                if (
-                    not isfinite(v)
-                    or (k in TIME_SETTINGS and v >= timedelta.max.total_seconds())
-                    or (
-                        k
-                        not in (
-                            "end_rate",
-                            "cool_rate",
-                            "outdoor_cutoff",
-                            "minimum_temperature",
-                        )
-                        and v < 0
-                    )
-                    or (k == "cool_rate" and v >= 0)
-                    or (k == "burn_rate" and v <= 0)
-                    or (
-                        k
-                        in (
-                            "trend_seconds",
-                            "rise_rate",
-                            "max_age",
-                            "drying_delay",
-                            "baseline_seconds",
-                        )
-                        and v == 0
-                    )
-                ):
-                    errors[k] = "invalid_setting"
-            if ("drying_watts" in options) != ("drying_start_delay" in options):
-                errors["drying_watts"] = "drying_pair"
-            if "drying_duration" in options and (
-                "drying_watts" not in options or options["drying_duration"] <= 0
-            ):
-                errors["drying_duration"] = "drying_estimate"
-            if "drying_watts" in options and not (
-                options["stop_watts"]
-                <= options["drying_watts"]
-                < options["start_watts"]
-            ):
-                errors["drying_watts"] = "drying_range"
-            if ("season_source" in data) != bool(options.get("allowed_seasons")):
-                errors["allowed_seasons"] = "season_pair"
-            if ("outdoor_source" in data) != ("outdoor_cutoff" in options):
-                errors["outdoor_cutoff"] = "outdoor_pair"
-            if (
-                "start_watts" in options
-                and options["start_watts"] <= options["stop_watts"]
-            ):
-                errors["start_watts"] = "threshold_order"
-            if (
-                "light_min_watts" in options or "light_max_watts" in options
-            ) and options.get("light_min_watts", float("inf")) > options.get(
-                "light_max_watts", -1
-            ):
-                errors["light_max_watts"] = "light_range"
             if not errors:
+                options = initial_options(data, entry.options if entry else None)
                 if entry:
                     result = self.async_update_reload_and_abort(
                         entry, title=name, data=data, options=options
@@ -462,39 +240,10 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                         )
                     return result
                 return self.async_create_entry(title=name, data=data, options=options)
-        grouped_schema = {}
-        defaults = dict(defaults)
-        for marker, validator in schema.items():
-            group = next(
-                (name for name, keys in FORM_SECTIONS.items() if marker in keys), None
-            )
-            if group is None:
-                grouped_schema[marker] = validator
-            elif group not in grouped_schema:
-                fields = {k: v for k, v in schema.items() if k in FORM_SECTIONS[group]}
-                # The frontend initializes the whole section from its default
-                # before considering individual field defaults.
-                group_defaults = {
-                    str(k): k.default() for k in fields if k.default is not vol.UNDEFINED
-                }
-                saved = {str(k): defaults.pop(k) for k in fields if k in defaults}
-                group_defaults.update(saved)
-                grouped_schema[vol.Required(group, default=group_defaults)] = section(
-                    vol.Schema(fields),
-                    {
-                        "collapsed": group
-                        in ("stove_season", "drying_limits", "hood_light")
-                        and not any(k in errors for k in fields)
-                    },
-                )
-                defaults[group] = saved
-                for key in fields:
-                    if key in errors:
-                        errors.setdefault(group, errors.pop(key))
         return self.async_show_form(
             step_id="reconfigure" if entry else "device",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(grouped_schema), defaults
+                vol.Schema(schema), defaults
             ),
             errors=errors,
         )

@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from test_foundation import load_core
+from test_foundation import load_core, set_limits
 
 from custom_components.devicemaker.detection import Detector
 
@@ -130,7 +131,6 @@ async def test_appliance_statistics(tmp_path: Path) -> None:
         {
             "name": "Laundry",
             "activity_source": source,
-            "timing": {"finished_hold": 60},
             "unload_source": motion,
         },
     )
@@ -179,24 +179,32 @@ async def test_power_profile_flow(
     data = {
         "name": "Power device",
         "washer_power" if mode == "washing_machine" else "source": "sensor.power",
-        "power_limits": {"start_watts": 60, "stop_watts": 10},
-        "timing": {"start_delay": 0, "stop_delay": 0},
     }
-    if mode != "cooktop":
-        data["timing"]["finished_hold"] = 20
-    else:
-        data["hood_light"] = {"light_min_watts": 95, "light_max_watts": 105}
-        data["timing"]["start_delay"] = 300
-    invalid = await flow.async_configure(
-        result["flow_id"],
-        {**data, "power_limits": {"start_watts": 5, "stop_watts": 10}},
-    )
-    assert invalid["errors"] == {"power_limits": "threshold_order"}
     result = await flow.async_configure(result["flow_id"], data)
     entry = result["result"]
     await hass.async_block_till_done()
     runtime = entry.runtime_data
+    await set_limits(hass, entry, start_watts=60, stop_watts=10, stop_delay=0)
+    with pytest.raises(ServiceValidationError):
+        await set_limits(hass, entry, start_watts=5)
+    assert entry.options["start_watts"] == 60
+    if mode == "cooktop":
+        await set_limits(hass, entry, light_min_watts=95, light_max_watts=105)
+    else:
+        await set_limits(hass, entry, start_delay=0, finished_hold=20)
+    if mode == "dishwasher":
+        await set_limits(hass, entry, drying_watts=20, drying_start_delay=0)
     assert runtime.detector.state == "off"
+    expected_units = {
+        "current_runtime": "min",
+        "total_runtime": "h",
+        "last_runtime": "h" if mode in ("dishwasher", "washing_machine") else "min",
+    }
+    for key, unit in expected_units.items():
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "sensor", "devicemaker", f"{entry.entry_id}_{key}"
+        )
+        assert hass.states.get(entity_id).attributes["unit_of_measurement"] == unit
     if mode == "cooktop":
         now = hass.loop.time()
         monkeypatch.setattr(hass.loop, "time", lambda: now)
@@ -215,6 +223,24 @@ async def test_power_profile_flow(
         await asyncio.sleep(0)
     assert runtime.detector.state == "active"
     assert runtime.transition_at is None
+    if mode == "dishwasher":
+        started = runtime.started
+        await set_limits(hass, entry, finished_hold=25)
+        assert runtime.started == started
+        for watts, status in [("0.015", "drying"), ("0.08", "active")]:
+            hass.states.async_set("sensor.power", watts, attrs)
+            await hass.async_block_till_done()
+            assert runtime.sensor_value("status") == status
+            assert runtime.started is not None
+            assert runtime.stats["total_cycles"] == 0
+        clear_id = er.async_get(hass).async_get_entity_id(
+            "button", "devicemaker", f"{entry.entry_id}_reset_drying_phase"
+        )
+        await hass.services.async_call(
+            "button", "press", {"entity_id": clear_id}, blocking=True
+        )
+        assert "drying_watts" not in entry.options
+        assert "drying_start_delay" not in entry.options
     await hass.config_entries.async_reload(entry.entry_id)
     hass.states.async_set("sensor.power", "0", attrs)
     await hass.async_block_till_done()
@@ -226,7 +252,9 @@ async def test_power_profile_flow(
 HUMIDITY = {"device_class": "humidity", "unit_of_measurement": "%"}
 
 
-async def add_shower(hass: HomeAssistant, initial_humidity: str) -> ConfigEntry:
+async def add_shower(
+    hass: HomeAssistant, initial_humidity: str, *, with_window: bool = True
+) -> ConfigEntry:
     hass.states.async_set("sensor.humidity", initial_humidity, HUMIDITY)
     hass.states.async_set("binary_sensor.window", "off")
     flow = hass.config_entries.flow
@@ -237,18 +265,56 @@ async def add_shower(hass: HomeAssistant, initial_humidity: str) -> ConfigEntry:
         {
             "name": "Shower",
             "humidity_source": "sensor.humidity",
-            "window": "binary_sensor.window",
-            "humidity_limits": {
-                "rise_rate": 2,
-                "trend_seconds": 30,
-                "dry_margin": 1,
-                "end_rate": 0,
-            },
-            "timing": {"start_delay": 0, "stop_delay": 0},
+            **({"window": "binary_sensor.window"} if with_window else {}),
         },
     )
     await hass.async_block_till_done()
+    await set_limits(
+        hass,
+        result["result"],
+        trend_seconds=30,
+        dry_margin=1,
+        start_delay=0,
+        stop_delay=0,
+    )
     return result["result"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_window", [True, False])
+async def test_ventilation_reminder_follows_humidity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_window: bool
+) -> None:
+    hass = await load_core(tmp_path)
+    now = hass.loop.time()
+    monkeypatch.setattr(hass.loop, "time", lambda: now)
+    entry = await add_shower(hass, "45", with_window=with_window)
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "binary_sensor", "devicemaker", f"{entry.entry_id}_ventilation_required"
+    )
+    assert hass.states.get(entity_id).state == "off"
+    for delay, humidity, expected in [
+        (1, "45", "off"),
+        (1, "60", "off"),
+        (30, "58", "on"),
+    ]:
+        now += delay
+        hass.states.async_set("sensor.humidity", humidity, HUMIDITY)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == expected
+    hass.states.async_set("binary_sensor.window", "on")
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "on"
+    hass.states.async_set("sensor.humidity", "unavailable", HUMIDITY)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "unavailable"
+    await hass.config_entries.async_reload(entry.entry_id)
+    for humidity, expected in [("50", "on"), ("46", "off")]:
+        hass.states.async_set("sensor.humidity", humidity, HUMIDITY)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == expected
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_stop(force=True)
 
 
 @pytest.mark.asyncio
@@ -318,6 +384,9 @@ async def test_idle_shower_trend_expires(
     await asyncio.sleep(0)
     assert hass.states.get(rate).state == "unknown"
     assert entry.runtime_data.detector.state == "off"
+    hass.states.async_set("sensor.humidity", "45.2", HUMIDITY)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(rate).state) == 0
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_stop(force=True)
 
@@ -338,12 +407,19 @@ async def test_energy_and_enable_survive_restart(tmp_path: Path) -> None:
             "name": "Dryer",
             "source": "sensor.power",
             "energy": "sensor.energy",
-            "power_limits": {"start_watts": 40, "stop_watts": 2},
-            "timing": {"start_delay": 0, "stop_delay": 0, "finished_hold": 30},
         },
     )
     entry = result["result"]
     await hass.async_block_till_done()
+    await set_limits(
+        hass,
+        entry,
+        start_watts=40,
+        stop_watts=2,
+        start_delay=0,
+        stop_delay=0,
+        finished_hold=30,
+    )
     hass.states.async_set("sensor.power", "50", power)
     hass.states.async_set("sensor.energy", "1500", energy)
     hass.states.async_set("sensor.power", "0", power)
@@ -381,13 +457,19 @@ async def test_stale_input_cancels_pending_start(
         {
             "name": "Cooktop",
             "source": source,
-            "power_limits": {"start_watts": 40, "stop_watts": 2},
-            "timing": {"start_delay": 30, "stop_delay": 0},
-            "max_age": 5,
         },
     )
     entry = result["result"]
     await hass.async_block_till_done()
+    await set_limits(
+        hass,
+        entry,
+        start_watts=40,
+        stop_watts=2,
+        start_delay=30,
+        stop_delay=0,
+        max_age=5,
+    )
     assert entry.runtime_data.detector.pending == "active"
     later = hass.loop.time() + 40
     wall = dt_util.utcnow() + timedelta(seconds=40)

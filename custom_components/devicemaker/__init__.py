@@ -8,21 +8,18 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .profiles import LAUNDRY
 from .runtime import DeviceRuntime
 
 type DeviceMakerConfigEntry = ConfigEntry[DeviceRuntime]
 
 
-def platforms(entry: DeviceMakerConfigEntry) -> tuple[Platform, ...]:
-    if entry.runtime_data.mode in LAUNDRY:
-        return (
-            Platform.SENSOR,
-            Platform.BINARY_SENSOR,
-            Platform.SWITCH,
-            Platform.BUTTON,
-        )
-    return (Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH)
+PLATFORMS = (
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.SWITCH,
+    Platform.BUTTON,
+    Platform.NUMBER,
+)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DeviceMakerConfigEntry) -> None:
@@ -45,14 +42,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: DeviceMakerConfigEntry) 
         devices.async_update_device(device.id, area_id=area_id)
     entry.runtime_data = DeviceRuntime(hass, entry)
     await entry.runtime_data.start()
-    await hass.config_entries.async_forward_entry_setups(entry, platforms(entry))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: DeviceMakerConfigEntry
 ) -> None:
     """Unload this device's entities and their subscriptions."""
-    await hass.config_entries.async_unload_platforms_or_raise(entry, platforms(entry))
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     entry.runtime_data.close()
     await entry.runtime_data.store.async_save(dict(entry.runtime_data.stats))
 

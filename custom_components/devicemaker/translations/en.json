@@ -1,6 +1,5 @@
 {
   "selector": {
-    "seasons": {"options": {"spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter"}},
     "mode": {
       "options": {
         "wood_stove": "Wood stove",
@@ -22,13 +21,13 @@
       },
       "device": {
         "title": "Configure device",
-        "description": "Enter thresholds measured for your device. Delays are in seconds.",
+        "description": "Select the device inputs. Adjust thresholds and timing afterwards under Configuration on the device page.",
         "data": {
           "washer_power": "Washer power sensor",
           "activity_source": "Washer activity sensor",
           "unload_source": "Acknowledge unloading on motion or door opening (optional)",
           "area_id": "Room",
-          "co_alarm": "CO detector (optional)",
+          "co_alarm": "CO alarm output (optional)",
           "stove_temperature": "Temperature sensor",
           "room_sources": "Room temperature sensors (optional)",
           "name": "Name",
@@ -36,140 +35,13 @@
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
-          "max_age": "Maximum primary reading age (also stove room sensors; s, optional)",
           "humidity_source": "Bathroom humidity sensor (hygrometer)",
           "fan": "Bathroom ventilation fan",
-          "minimum_temperature": "Minimum temperature for detection without room sensors (°C, optional)",
-          "off_delta": "Off when ceiling minus room average is below (°C)",
-          "burn_rate": "Burning when temperature rises faster than (°C/h)",
-          "cool_rate": "Cooling when temperature trend is below (°C/h)",
-          "burn_delta": "Burning when temperature difference exceeds (°C)",
           "outdoor_source": "Local weather or outdoor temperature sensor (optional)",
-          "outdoor_cutoff": "Force stove off at or above outdoor temperature (°C)",
-          "season_source": "Season integration sensor (optional)",
-          "allowed_seasons": "Seasons in which a burn may start",
-          "trend_seconds": "Trend window (s)",
-          "rise_rate": "Start humidity rise (% points/min)",
-          "end_rate": "End humidity trend (% points/min)",
-          "dry_margin": "Drying margin above baseline (% points)",
-          "baseline_seconds": "Idle humidity baseline adaptation time (s, optional)",
-          "start_watts": "Start threshold (W)",
-          "stop_watts": "Stop threshold (W)",
-          "start_delay": "Continuous start condition (s)",
-          "stop_delay": "Continuous stop condition (s)",
-          "finished_hold": "Finished display duration (s)",
-          "wait_for_drying": "Wait for drying to finish",
-          "drying_delay": "Quiet time after the last drying pulse (s; replaces stop delay when enabled)",
-          "drying_watts": "Drying phase: maximum power (W)",
-          "drying_start_delay": "Time in drying power range before confirmation (s)",
-          "drying_duration": "Expected time remaining at drying confirmation (s, optional)",
-          "light_min_watts": "Light-only power: lower bound (W, optional)",
-          "light_max_watts": "Light-only power: upper bound (W, optional)"
-        },
-        "sections": {
-          "stove_limits": {
-            "name": "Temperatures and burn detection",
-            "data": {
-              "minimum_temperature": "Minimum temperature for detection without room sensors (°C, optional)",
-              "off_delta": "Off when ceiling minus room average is below (°C)",
-              "burn_rate": "Burning when temperature rises faster than (°C/h)",
-              "cool_rate": "Cooling when temperature trend is below (°C/h)",
-              "burn_delta": "Burning when temperature difference exceeds (°C)"
-            },
-            "data_description": {
-              "minimum_temperature": "Without room references only: below this temperature the stove is off. Leave blank for trend-only detection.",
-              "off_delta": "With room references: if the stove sensor exceeds the room average by less than this amount, the stove is off. This rule takes priority.",
-              "burn_rate": "A rise faster than this rate indicates burning.",
-              "cool_rate": "A fall steeper than this negative rate indicates cooldown.",
-              "burn_delta": "With room references: on a neutral trend, a difference above this value indicates burning."
-            }
-          },
-          "stove_season": {
-            "name": "Outdoor temperature and season",
-            "data": {
-              "outdoor_source": "Local weather or outdoor temperature sensor (optional)",
-              "outdoor_cutoff": "Force stove off at or above outdoor temperature (°C)",
-              "season_source": "Season integration sensor (optional)",
-              "allowed_seasons": "Seasons in which a burn may start"
-            },
-            "data_description": {
-              "outdoor_source": "Optional current outdoor temperature from a weather entity or sensor. Set the cutoff as well.",
-              "outdoor_cutoff": "At or above this outdoor temperature the stove reports off, even during a burn.",
-              "season_source": "Optional HA Season sensor. Allowed seasons only apply when this is selected.",
-              "allowed_seasons": "Restricts new burns only. A season change lets an ongoing burn finish."
-            }
-          },
-          "humidity_limits": {
-            "name": "Humidity trend and drying",
-            "data": {
-              "trend_seconds": "Trend window (s)",
-              "rise_rate": "Start humidity rise (% points/min)",
-              "end_rate": "End humidity trend (% points/min)",
-              "dry_margin": "Drying margin above baseline (% points)",
-              "baseline_seconds": "Idle humidity baseline adaptation time (s, optional)"
-            },
-            "data_description": {
-              "trend_seconds": "Interval for comparing humidity readings. Allow enough time for at least two reports.",
-              "rise_rate": "Minimum rise to start. For example, 40% to 42% in one minute is 2 percentage points/min.",
-              "end_rate": "At or below this slope the stop delay begins. Zero means steady or falling humidity.",
-              "dry_margin": "Drying ends once humidity is no more than this many percentage points above its idle baseline.",
-              "baseline_seconds": "How quickly idle humidity adapts. Leave blank to use the trend window."
-            }
-          },
-          "power_limits": {
-            "name": "Power thresholds",
-            "data": {
-              "start_watts": "Start threshold (W)",
-              "stop_watts": "Stop threshold (W)"
-            },
-            "data_description": {
-              "start_watts": "At this power the start delay begins. Set above standby and above the stop threshold.",
-              "stop_watts": "At or below this power the stop delay begins. A rise above it cancels confirmation."
-            }
-          },
-          "timing": {
-            "name": "Confirmation delays and status duration",
-            "data": {
-              "start_delay": "Continuous start condition (s)",
-              "stop_delay": "Continuous stop condition (s)",
-              "finished_hold": "Finished display duration (s)"
-            },
-            "data_description": {
-              "start_delay": "How long the start condition must hold. Filters out brief spikes.",
-              "stop_delay": "How long the end condition must hold. For appliances with program pauses, choose longer than a normal pause.",
-              "finished_hold": "Time to display Finished before Off. Use a positive value for a completion notification."
-            }
-          },
-          "drying_limits": {
-            "name": "Dish drying",
-            "data": {
-              "wait_for_drying": "Wait for drying to finish",
-              "drying_delay": "Quiet time after the last drying pulse (s; replaces stop delay when enabled)",
-              "drying_watts": "Drying phase: maximum power (W)",
-              "drying_start_delay": "Time in drying power range before confirmation (s)",
-              "drying_duration": "Expected time remaining at drying confirmation (s, optional)"
-            },
-            "data_description": {
-              "wait_for_drying": "Enable for appliances with drying pulses. Normal stop delay may suffice for passive drying.",
-              "drying_delay": "Replaces the stop delay when waiting for drying. Every pulse above stop power resets the quiet time.",
-              "drying_watts": "Optional upper limit for indicating the drying phase. Set together with confirmation time; independent of the finish decision.",
-              "drying_start_delay": "How long power must stay at or below the drying ceiling to indicate drying.",
-              "drying_duration": "Optional remaining time from confirmed drying, used only to estimate an end time."
-            }
-          },
-          "hood_light": {
-            "name": "Extractor lighting",
-            "data": {
-              "light_min_watts": "Light-only power: lower bound (W, optional)",
-              "light_max_watts": "Light-only power: upper bound (W, optional)"
-            },
-            "data_description": {
-              "light_min_watts": "Lower bound of measured light-only power. Specify both limits together.",
-              "light_max_watts": "Upper light-only power bound. Readings in this range do not count as cooking."
-            }
-          }
+          "season_source": "Season integration sensor (optional)"
         },
         "data_description": {
+          "co_alarm": "Select the binary alarm showing Clear or Detected on the CO detector. Do not select a fault, mute or battery indicator, or the numeric ppm measurement.",
           "washer_power": "Instantaneous power in watts, e.g. from a smart plug. Select power, activity, or both.",
           "activity_source": "Binary input: on = running, off = idle. A running-status helper works; vibration is suitable only if it reliably represents operation. With power selected, both inputs must be idle to finish.",
           "unload_source": "Only acknowledges the unloading reminder, e.g. a door opening or motion after completion. Does not start a cycle.",
@@ -180,32 +52,8 @@
           "window": "Optional: an open window means ventilation. It does not end a shower.",
           "humidity_source": "Bathroom relative humidity in %. A sustained rise starts shower detection.",
           "fan": "Optional fan, switch or binary running status. On means ventilating; with a window contact either source is sufficient.",
-          "minimum_temperature": "Without room references only: below this temperature the stove is off. Leave blank for trend-only detection.",
-          "off_delta": "With room references: if the stove sensor exceeds the room average by less than this amount, the stove is off. This rule takes priority.",
-          "burn_rate": "A rise faster than this rate indicates burning.",
-          "cool_rate": "A fall steeper than this negative rate indicates cooldown.",
-          "burn_delta": "With room references: on a neutral trend, a difference above this value indicates burning.",
-          "outdoor_source": "Optional current outdoor temperature from a weather entity or sensor. Set the cutoff as well.",
-          "outdoor_cutoff": "At or above this outdoor temperature the stove reports off, even during a burn.",
-          "season_source": "Optional HA Season sensor. Allowed seasons only apply when this is selected.",
-          "allowed_seasons": "Restricts new burns only. A season change lets an ongoing burn finish.",
-          "trend_seconds": "Interval for comparing humidity readings. Allow enough time for at least two reports.",
-          "rise_rate": "Minimum rise to start. For example, 40% to 42% in one minute is 2 percentage points/min.",
-          "end_rate": "At or below this slope the stop delay begins. Zero means steady or falling humidity.",
-          "dry_margin": "Drying ends once humidity is no more than this many percentage points above its idle baseline.",
-          "baseline_seconds": "How quickly idle humidity adapts. Leave blank to use the trend window.",
-          "start_watts": "At this power the start delay begins. Set above standby and above the stop threshold.",
-          "stop_watts": "At or below this power the stop delay begins. A rise above it cancels confirmation.",
-          "start_delay": "How long the start condition must hold. Filters out brief spikes.",
-          "stop_delay": "How long the end condition must hold. For appliances with program pauses, choose longer than a normal pause.",
-          "finished_hold": "Time to display Finished before Off. Use a positive value for a completion notification.",
-          "wait_for_drying": "Enable for appliances with drying pulses. Normal stop delay may suffice for passive drying.",
-          "drying_delay": "Replaces the stop delay when waiting for drying. Every pulse above stop power resets the quiet time.",
-          "drying_watts": "Optional upper limit for indicating the drying phase. Set together with confirmation time; independent of the finish decision.",
-          "drying_start_delay": "How long power must stay at or below the drying ceiling to indicate drying.",
-          "drying_duration": "Optional remaining time from confirmed drying, used only to estimate an end time.",
-          "light_min_watts": "Lower bound of measured light-only power. Specify both limits together.",
-          "light_max_watts": "Upper light-only power bound. Readings in this range do not count as cooking."
+          "outdoor_source": "Optional. The stove reports off at or above 18 °C by default. Change the cutoff on the device page.",
+          "season_source": "Optional. Autumn and winter are enabled by default."
         }
       },
       "reconfigure": {
@@ -215,7 +63,7 @@
           "activity_source": "Washer activity sensor",
           "unload_source": "Acknowledge unloading on motion or door opening (optional)",
           "area_id": "Room",
-          "co_alarm": "CO detector (optional)",
+          "co_alarm": "CO alarm output (optional)",
           "stove_temperature": "Temperature sensor",
           "room_sources": "Room temperature sensors (optional)",
           "name": "Name",
@@ -223,140 +71,13 @@
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
-          "max_age": "Maximum primary reading age (also stove room sensors; s, optional)",
           "humidity_source": "Bathroom humidity sensor (hygrometer)",
           "fan": "Bathroom ventilation fan",
-          "minimum_temperature": "Minimum temperature for detection without room sensors (°C, optional)",
-          "off_delta": "Off when ceiling minus room average is below (°C)",
-          "burn_rate": "Burning when temperature rises faster than (°C/h)",
-          "cool_rate": "Cooling when temperature trend is below (°C/h)",
-          "burn_delta": "Burning when temperature difference exceeds (°C)",
           "outdoor_source": "Local weather or outdoor temperature sensor (optional)",
-          "outdoor_cutoff": "Force stove off at or above outdoor temperature (°C)",
-          "season_source": "Season integration sensor (optional)",
-          "allowed_seasons": "Seasons in which a burn may start",
-          "trend_seconds": "Trend window (s)",
-          "rise_rate": "Start humidity rise (% points/min)",
-          "end_rate": "End humidity trend (% points/min)",
-          "dry_margin": "Drying margin above baseline (% points)",
-          "baseline_seconds": "Idle humidity baseline adaptation time (s, optional)",
-          "start_watts": "Start threshold (W)",
-          "stop_watts": "Stop threshold (W)",
-          "start_delay": "Continuous start condition (s)",
-          "stop_delay": "Continuous stop condition (s)",
-          "finished_hold": "Finished display duration (s)",
-          "wait_for_drying": "Wait for drying to finish",
-          "drying_delay": "Quiet time after the last drying pulse (s; replaces stop delay when enabled)",
-          "drying_watts": "Drying phase: maximum power (W)",
-          "drying_start_delay": "Time in drying power range before confirmation (s)",
-          "drying_duration": "Expected time remaining at drying confirmation (s, optional)",
-          "light_min_watts": "Light-only power: lower bound (W, optional)",
-          "light_max_watts": "Light-only power: upper bound (W, optional)"
-        },
-        "sections": {
-          "stove_limits": {
-            "name": "Temperatures and burn detection",
-            "data": {
-              "minimum_temperature": "Minimum temperature for detection without room sensors (°C, optional)",
-              "off_delta": "Off when ceiling minus room average is below (°C)",
-              "burn_rate": "Burning when temperature rises faster than (°C/h)",
-              "cool_rate": "Cooling when temperature trend is below (°C/h)",
-              "burn_delta": "Burning when temperature difference exceeds (°C)"
-            },
-            "data_description": {
-              "minimum_temperature": "Without room references only: below this temperature the stove is off. Leave blank for trend-only detection.",
-              "off_delta": "With room references: if the stove sensor exceeds the room average by less than this amount, the stove is off. This rule takes priority.",
-              "burn_rate": "A rise faster than this rate indicates burning.",
-              "cool_rate": "A fall steeper than this negative rate indicates cooldown.",
-              "burn_delta": "With room references: on a neutral trend, a difference above this value indicates burning."
-            }
-          },
-          "stove_season": {
-            "name": "Outdoor temperature and season",
-            "data": {
-              "outdoor_source": "Local weather or outdoor temperature sensor (optional)",
-              "outdoor_cutoff": "Force stove off at or above outdoor temperature (°C)",
-              "season_source": "Season integration sensor (optional)",
-              "allowed_seasons": "Seasons in which a burn may start"
-            },
-            "data_description": {
-              "outdoor_source": "Optional current outdoor temperature from a weather entity or sensor. Set the cutoff as well.",
-              "outdoor_cutoff": "At or above this outdoor temperature the stove reports off, even during a burn.",
-              "season_source": "Optional HA Season sensor. Allowed seasons only apply when this is selected.",
-              "allowed_seasons": "Restricts new burns only. A season change lets an ongoing burn finish."
-            }
-          },
-          "humidity_limits": {
-            "name": "Humidity trend and drying",
-            "data": {
-              "trend_seconds": "Trend window (s)",
-              "rise_rate": "Start humidity rise (% points/min)",
-              "end_rate": "End humidity trend (% points/min)",
-              "dry_margin": "Drying margin above baseline (% points)",
-              "baseline_seconds": "Idle humidity baseline adaptation time (s, optional)"
-            },
-            "data_description": {
-              "trend_seconds": "Interval for comparing humidity readings. Allow enough time for at least two reports.",
-              "rise_rate": "Minimum rise to start. For example, 40% to 42% in one minute is 2 percentage points/min.",
-              "end_rate": "At or below this slope the stop delay begins. Zero means steady or falling humidity.",
-              "dry_margin": "Drying ends once humidity is no more than this many percentage points above its idle baseline.",
-              "baseline_seconds": "How quickly idle humidity adapts. Leave blank to use the trend window."
-            }
-          },
-          "power_limits": {
-            "name": "Power thresholds",
-            "data": {
-              "start_watts": "Start threshold (W)",
-              "stop_watts": "Stop threshold (W)"
-            },
-            "data_description": {
-              "start_watts": "At this power the start delay begins. Set above standby and above the stop threshold.",
-              "stop_watts": "At or below this power the stop delay begins. A rise above it cancels confirmation."
-            }
-          },
-          "timing": {
-            "name": "Confirmation delays and status duration",
-            "data": {
-              "start_delay": "Continuous start condition (s)",
-              "stop_delay": "Continuous stop condition (s)",
-              "finished_hold": "Finished display duration (s)"
-            },
-            "data_description": {
-              "start_delay": "How long the start condition must hold. Filters out brief spikes.",
-              "stop_delay": "How long the end condition must hold. For appliances with program pauses, choose longer than a normal pause.",
-              "finished_hold": "Time to display Finished before Off. Use a positive value for a completion notification."
-            }
-          },
-          "drying_limits": {
-            "name": "Dish drying",
-            "data": {
-              "wait_for_drying": "Wait for drying to finish",
-              "drying_delay": "Quiet time after the last drying pulse (s; replaces stop delay when enabled)",
-              "drying_watts": "Drying phase: maximum power (W)",
-              "drying_start_delay": "Time in drying power range before confirmation (s)",
-              "drying_duration": "Expected time remaining at drying confirmation (s, optional)"
-            },
-            "data_description": {
-              "wait_for_drying": "Enable for appliances with drying pulses. Normal stop delay may suffice for passive drying.",
-              "drying_delay": "Replaces the stop delay when waiting for drying. Every pulse above stop power resets the quiet time.",
-              "drying_watts": "Optional upper limit for indicating the drying phase. Set together with confirmation time; independent of the finish decision.",
-              "drying_start_delay": "How long power must stay at or below the drying ceiling to indicate drying.",
-              "drying_duration": "Optional remaining time from confirmed drying, used only to estimate an end time."
-            }
-          },
-          "hood_light": {
-            "name": "Extractor lighting",
-            "data": {
-              "light_min_watts": "Light-only power: lower bound (W, optional)",
-              "light_max_watts": "Light-only power: upper bound (W, optional)"
-            },
-            "data_description": {
-              "light_min_watts": "Lower bound of measured light-only power. Specify both limits together.",
-              "light_max_watts": "Upper light-only power bound. Readings in this range do not count as cooking."
-            }
-          }
+          "season_source": "Season integration sensor (optional)"
         },
         "data_description": {
+          "co_alarm": "Select the binary alarm showing Clear or Detected on the CO detector. Do not select a fault, mute or battery indicator, or the numeric ppm measurement.",
           "washer_power": "Instantaneous power in watts, e.g. from a smart plug. Select power, activity, or both.",
           "activity_source": "Binary input: on = running, off = idle. A running-status helper works; vibration is suitable only if it reliably represents operation. With power selected, both inputs must be idle to finish.",
           "unload_source": "Only acknowledges the unloading reminder, e.g. a door opening or motion after completion. Does not start a cycle.",
@@ -367,68 +88,60 @@
           "window": "Optional: an open window means ventilation. It does not end a shower.",
           "humidity_source": "Bathroom relative humidity in %. A sustained rise starts shower detection.",
           "fan": "Optional fan, switch or binary running status. On means ventilating; with a window contact either source is sufficient.",
-          "minimum_temperature": "Without room references only: below this temperature the stove is off. Leave blank for trend-only detection.",
-          "off_delta": "With room references: if the stove sensor exceeds the room average by less than this amount, the stove is off. This rule takes priority.",
-          "burn_rate": "A rise faster than this rate indicates burning.",
-          "cool_rate": "A fall steeper than this negative rate indicates cooldown.",
-          "burn_delta": "With room references: on a neutral trend, a difference above this value indicates burning.",
-          "outdoor_source": "Optional current outdoor temperature from a weather entity or sensor. Set the cutoff as well.",
-          "outdoor_cutoff": "At or above this outdoor temperature the stove reports off, even during a burn.",
-          "season_source": "Optional HA Season sensor. Allowed seasons only apply when this is selected.",
-          "allowed_seasons": "Restricts new burns only. A season change lets an ongoing burn finish.",
-          "trend_seconds": "Interval for comparing humidity readings. Allow enough time for at least two reports.",
-          "rise_rate": "Minimum rise to start. For example, 40% to 42% in one minute is 2 percentage points/min.",
-          "end_rate": "At or below this slope the stop delay begins. Zero means steady or falling humidity.",
-          "dry_margin": "Drying ends once humidity is no more than this many percentage points above its idle baseline.",
-          "baseline_seconds": "How quickly idle humidity adapts. Leave blank to use the trend window.",
-          "start_watts": "At this power the start delay begins. Set above standby and above the stop threshold.",
-          "stop_watts": "At or below this power the stop delay begins. A rise above it cancels confirmation.",
-          "start_delay": "How long the start condition must hold. Filters out brief spikes.",
-          "stop_delay": "How long the end condition must hold. For appliances with program pauses, choose longer than a normal pause.",
-          "finished_hold": "Time to display Finished before Off. Use a positive value for a completion notification.",
-          "wait_for_drying": "Enable for appliances with drying pulses. Normal stop delay may suffice for passive drying.",
-          "drying_delay": "Replaces the stop delay when waiting for drying. Every pulse above stop power resets the quiet time.",
-          "drying_watts": "Optional upper limit for indicating the drying phase. Set together with confirmation time; independent of the finish decision.",
-          "drying_start_delay": "How long power must stay at or below the drying ceiling to indicate drying.",
-          "drying_duration": "Optional remaining time from confirmed drying, used only to estimate an end time.",
-          "light_min_watts": "Lower bound of measured light-only power. Specify both limits together.",
-          "light_max_watts": "Upper light-only power bound. Readings in this range do not count as cooking."
-        }
+          "outdoor_source": "Optional. The stove reports off at or above 18 °C by default. Change the cutoff on the device page.",
+          "season_source": "Optional. Autumn and winter are enabled by default."
+        },
+        "description": "Select the device inputs. Adjust thresholds and timing afterwards under Configuration on the device page."
       }
     },
     "error": {
       "washer_input_required": "Select a power sensor, an activity sensor, or both.",
-      "drying_pair": "Enter both a drying power ceiling and a confirmation time.",
-      "drying_range": "Use a drying power ceiling at or above stop power and below start power.",
-      "drying_estimate": "Configure drying detection and use a positive estimated duration.",
-      "season_pair": "Select both a Season sensor and at least one allowed season.",
-      "outdoor_pair": "Select an outdoor source and enter its cutoff in °C.",
       "invalid_area": "Select an existing area.",
       "invalid_room_sources": "Select distinct room temperature sensors, excluding the primary sensor and DeviceMaker entities.",
       "empty_name": "Enter a name.",
       "invalid_temperature_source": "Select a temperature sensor.",
-      "invalid_source": "Select a matching source outside DeviceMaker.",
-      "invalid_setting": "Enter a valid finite value.",
-      "threshold_order": "Start power must exceed stop power.",
-      "light_range": "Set both bounds of the light-only range, lower bound first."
+      "invalid_source": "Select a matching source outside DeviceMaker."
     },
     "abort": {
       "reconfigure_successful": "Device updated."
     }
   },
   "entity": {
-    "button": {"acknowledge_unload": {"name": "Mark as unloaded"}},
+    "button": {
+      "acknowledge_unload": {
+        "name": "Mark as unloaded"
+      },
+      "reset_max_age": {
+        "name": "Clear maximum reading age"
+      },
+      "reset_minimum_temperature": {
+        "name": "Clear minimum temperature"
+      },
+      "reset_baseline_seconds": {
+        "name": "Use trend window for baseline adaptation"
+      },
+      "reset_drying_phase": {
+        "name": "Clear drying detection and estimate"
+      },
+      "reset_drying_duration": {
+        "name": "Clear remaining time estimate"
+      },
+      "reset_hood_light": {
+        "name": "Clear light-only range"
+      }
+    },
     "sensor": {
-      "transition_at": {"name": "Pending transition deadline"},
+      "transition_at": {"name": "Status confirmation due"},
       "drying_estimated_end": {"name": "Estimated drying end"},
       "baseline_humidity": {"name": "Idle humidity baseline"},
-      "humidity_excess": {"name": "Humidity above baseline"},
-      "burn_history": {"name": "Burn history"},
+      "humidity_excess": {"name": "Humidity above baseline (percentage points)"},
+      "burn_history": {"name": "Burn history", "state": {"empty": "No recorded burns yet", "completed": "Last burn completed", "interrupted": "Last burn interrupted"}},
       "detection_reason": {
         "name": "Detection reason",
         "state": {
           "detection_disabled": "Detection is switched off",
           "source_unavailable": "A required reading is missing, invalid or stale",
+          "holding_stove_state": "Holding last stove status while waiting for fresh readings",
           "outdoor_unavailable": "Outdoor temperature is unavailable",
           "outdoor_cutoff": "Outdoor temperature reached the cutoff",
           "season_unavailable": "Season is unavailable",
@@ -460,7 +173,7 @@
       "stove_status": {"name": "Status", "state": {"off": "Off", "active": "Burning", "cooldown": "Cooling down", "co_alarm": "Danger: CO detector alarm"}},
       "ceiling_temperature": {"name": "Ceiling temperature"},
       "room_temperature": {"name": "Average room temperature"},
-      "temperature_delta": {"name": "Ceiling minus room temperature"},
+      "temperature_delta": {"name": "Temperature difference"},
       "temperature_rate": {"name": "Ceiling temperature trend"},
       "status": {
         "name": "Status",
@@ -530,7 +243,110 @@
     "switch": {
       "enabled": {
         "name": "Detection enabled"
+      },
+      "wait_for_drying": {
+        "name": "Wait for drying to finish"
+      },
+      "allow_spring": {
+        "name": "Allow burns in spring"
+      },
+      "allow_summer": {
+        "name": "Allow burns in summer"
+      },
+      "allow_autumn": {
+        "name": "Allow burns in autumn"
+      },
+      "allow_winter": {
+        "name": "Allow burns in winter"
       }
+    },
+    "number": {
+      "max_age": {
+        "name": "Maximum primary reading age"
+      },
+      "minimum_temperature": {
+        "name": "Minimum temperature for detection without room sensors"
+      },
+      "off_delta": {
+        "name": "Off when ceiling minus room average is below"
+      },
+      "burn_rate": {
+        "name": "Burning when temperature rises faster than"
+      },
+      "cool_rate": {
+        "name": "Cooling when temperature trend is below"
+      },
+      "burn_delta": {
+        "name": "Burning when temperature difference exceeds"
+      },
+      "outdoor_cutoff": {
+        "name": "Force stove off at or above outdoor temperature"
+      },
+      "trend_seconds": {
+        "name": "Trend window"
+      },
+      "rise_rate": {
+        "name": "Start humidity rise"
+      },
+      "end_rate": {
+        "name": "End humidity trend"
+      },
+      "dry_margin": {
+        "name": "Drying margin above baseline"
+      },
+      "baseline_seconds": {
+        "name": "Idle humidity baseline adaptation time"
+      },
+      "start_watts": {
+        "name": "Start threshold"
+      },
+      "stop_watts": {
+        "name": "Stop threshold"
+      },
+      "start_delay": {
+        "name": "Continuous start condition"
+      },
+      "stop_delay": {
+        "name": "Continuous stop condition"
+      },
+      "finished_hold": {
+        "name": "Finished display duration"
+      },
+      "drying_delay": {
+        "name": "Quiet time after the last drying pulse"
+      },
+      "drying_watts": {
+        "name": "Drying phase: maximum power"
+      },
+      "drying_start_delay": {
+        "name": "Time in drying power range before confirmation"
+      },
+      "drying_duration": {
+        "name": "Expected time remaining at drying confirmation"
+      },
+      "light_min_watts": {
+        "name": "Light-only power: lower bound"
+      },
+      "light_max_watts": {
+        "name": "Light-only power: upper bound"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_setting": {
+      "message": "Enter a valid finite value."
+    },
+    "threshold_order": {
+      "message": "Start power must exceed stop power."
+    },
+    "drying_range": {
+      "message": "Use a drying power ceiling at or above stop power and below start power."
+    },
+    "light_range": {
+      "message": "The lower light-only power limit cannot exceed the upper limit."
+    },
+    "season_pair": {
+      "message": "Keep at least one season enabled while a Season sensor is selected."
     }
   }
 }

@@ -1,6 +1,5 @@
 {
   "selector": {
-    "seasons": {"options": {"spring": "Frühling", "summer": "Sommer", "autumn": "Herbst", "winter": "Winter"}},
     "mode": {
       "options": {
         "wood_stove": "Holzofen",
@@ -22,13 +21,13 @@
       },
       "device": {
         "title": "Gerät einrichten",
-        "description": "Gib die für dein Gerät gemessenen Schwellenwerte an. Verzögerungen werden in Sekunden angegeben.",
+        "description": "Wähle die Sensoren für das Gerät. Grenzwerte und Zeiten findest du danach auf der Geräteseite unter Konfiguration.",
         "data": {
           "washer_power": "Leistungssensor der Waschmaschine",
           "activity_source": "Aktivitätssensor der Waschmaschine",
           "unload_source": "Entladen bei Bewegung oder Türöffnung bestätigen (optional)",
           "area_id": "Raum",
-          "co_alarm": "CO Melder (optional)",
+          "co_alarm": "Alarmausgang des CO-Melders (optional)",
           "stove_temperature": "Temperatursensor",
           "room_sources": "Raumtemperatursensoren (optional)",
           "name": "Name",
@@ -36,140 +35,13 @@
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
-          "max_age": "Maximales Messwertalter (s, optional)",
           "humidity_source": "Feuchtigkeitssensor im Bad (Hygrometer)",
           "fan": "Badlüfter zur Lüftung",
-          "minimum_temperature": "Mindesttemperatur bei Erkennung ohne Raumsensor (°C, optional)",
-          "off_delta": "Temperaturabstand zum Raum für „Ofen aus“ (°C)",
-          "burn_rate": "Feuer an bei Anstieg über (°C/h)",
-          "cool_rate": "Abkühlen bei Temperaturtrend unter (°C/h)",
-          "burn_delta": "Feuer an bei Temperaturdifferenz über (°C)",
           "outdoor_source": "Lokale Wetterentität oder Außentemperatursensor (optional)",
-          "outdoor_cutoff": "Ofen ab dieser Außentemperatur als aus melden (°C)",
-          "season_source": "Sensor der Integration Jahreszeit (optional)",
-          "allowed_seasons": "Jahreszeiten, in denen ein Brennvorgang beginnen darf",
-          "trend_seconds": "Trendfenster (s)",
-          "rise_rate": "Feuchteanstieg zum Start (Prozentpunkte/min)",
-          "end_rate": "Feuchtetrend zum Ende (Prozentpunkte/min)",
-          "dry_margin": "Trockentoleranz über Basisfeuchte (Prozentpunkte)",
-          "baseline_seconds": "Anpassungszeit der Basisfeuchte im Ruhezustand (s, optional)",
-          "start_watts": "Einschaltschwelle (W)",
-          "stop_watts": "Ausschaltschwelle (W)",
-          "start_delay": "Mindestdauer der Startbedingung (s)",
-          "stop_delay": "Mindestdauer der Stoppbedingung (s)",
-          "finished_hold": "Anzeigedauer für Fertig (s)",
-          "wait_for_drying": "Auf das Ende der Trocknung warten",
-          "drying_delay": "Ruhezeit nach dem letzten Trocknungsimpuls (s, ersetzt bei aktiver Trocknung die Stoppverzögerung)",
-          "drying_watts": "Trocknungsphase: maximale Leistung (W)",
-          "drying_start_delay": "Mindestdauer im Trocknungsbereich (s)",
-          "drying_duration": "Erwartete Restzeit bei bestätigter Trocknung (s, optional)",
-          "light_min_watts": "Nur Beleuchtung: Untergrenze (W, optional)",
-          "light_max_watts": "Nur Beleuchtung: Obergrenze (W, optional)"
-        },
-        "sections": {
-          "stove_limits": {
-            "name": "Temperaturen und Brennerkennung",
-            "data": {
-              "minimum_temperature": "Mindesttemperatur bei Erkennung ohne Raumsensor (°C, optional)",
-              "off_delta": "Temperaturabstand zum Raum für „Ofen aus“ (°C)",
-              "burn_rate": "Feuer an bei Anstieg über (°C/h)",
-              "cool_rate": "Abkühlen bei Temperaturtrend unter (°C/h)",
-              "burn_delta": "Feuer an bei Temperaturdifferenz über (°C)"
-            },
-            "data_description": {
-              "minimum_temperature": "Nur ohne Raumreferenz: Unter diesem Wert ist der Ofen aus. Leer lassen, um nur den Trend zu verwenden.",
-              "off_delta": "Nur mit Raumsensor: Liegt die Temperatur am Ofen um weniger als diesen Wert über der mittleren Raumtemperatur, gilt der Ofen als aus. Beispiel: Bei 3 °C Grenze und 21 °C im Raum gilt der Ofen unter 24 °C als aus.",
-              "burn_rate": "Steigt die Temperatur am Ofen schneller als dieser Wert, deutet das auf Feuer hin.",
-              "cool_rate": "Ein stärkerer Abfall als dieser negative Wert deutet auf Abkühlen hin.",
-              "burn_delta": "Nur mit Raumreferenz: Bei schwachem Trend gilt der Ofen als aktiv, wenn er um mehr als diesen Wert wärmer ist als das Raummittel."
-            }
-          },
-          "stove_season": {
-            "name": "Außentemperatur und Jahreszeit",
-            "data": {
-              "outdoor_source": "Lokale Wetterentität oder Außentemperatursensor (optional)",
-              "outdoor_cutoff": "Ofen ab dieser Außentemperatur als aus melden (°C)",
-              "season_source": "Sensor der Integration Jahreszeit (optional)",
-              "allowed_seasons": "Jahreszeiten, in denen ein Brennvorgang beginnen darf"
-            },
-            "data_description": {
-              "outdoor_source": "Optional: Aktuelle Außentemperatur vom Wettereintrag oder von einem Außensensor. Zusammen mit der Außengrenze einstellen.",
-              "outdoor_cutoff": "Ab dieser Außentemperatur meldet der Ofen Aus, auch während eines beobachteten Abbrands.",
-              "season_source": "Optional: Sensor der HA-Integration Jahreszeit. Ohne ihn wirkt die Jahreszeitenauswahl nicht.",
-              "allowed_seasons": "Nur neue Abbrände werden eingeschränkt. Ein laufender Abbrand darf bei einem Wechsel der Jahreszeit enden."
-            }
-          },
-          "humidity_limits": {
-            "name": "Feuchtetrend und Trocknung",
-            "data": {
-              "trend_seconds": "Trendfenster (s)",
-              "rise_rate": "Feuchteanstieg zum Start (Prozentpunkte/min)",
-              "end_rate": "Feuchtetrend zum Ende (Prozentpunkte/min)",
-              "dry_margin": "Trockentoleranz über Basisfeuchte (Prozentpunkte)",
-              "baseline_seconds": "Anpassungszeit der Basisfeuchte im Ruhezustand (s, optional)"
-            },
-            "data_description": {
-              "trend_seconds": "Zeitraum für den Vergleich der Feuchtemessungen. Er sollte mindestens zwei Meldungen deines Sensors umfassen.",
-              "rise_rate": "Mindestanstieg für den Start. Beispiel: von 40 % auf 42 % in einer Minute sind 2 Prozentpunkte/min.",
-              "end_rate": "Bei diesem Trend oder darunter beginnt die Stoppbestätigung. 0 bedeutet gleichbleibende oder sinkende Feuchte.",
-              "dry_margin": "Trocknen endet, sobald die Feuchte höchstens so viele Prozentpunkte über dem Ruhewert liegt.",
-              "baseline_seconds": "Wie schnell sich die Basisfeuchte im Ruhezustand anpasst. Leer: gleiche Dauer wie das Trendfenster."
-            }
-          },
-          "power_limits": {
-            "name": "Leistungsschwellen",
-            "data": {
-              "start_watts": "Einschaltschwelle (W)",
-              "stop_watts": "Ausschaltschwelle (W)"
-            },
-            "data_description": {
-              "start_watts": "Ab dieser gemessenen Leistung beginnt die Startbestätigung. Oberhalb von Standby und Stoppschwelle wählen.",
-              "stop_watts": "Bei dieser Leistung oder darunter beginnt die Stoppbestätigung. Ein erneuter Anstieg darüber unterbricht sie."
-            }
-          },
-          "timing": {
-            "name": "Bestätigungszeiten und Statusdauer",
-            "data": {
-              "start_delay": "Mindestdauer der Startbedingung (s)",
-              "stop_delay": "Mindestdauer der Stoppbedingung (s)",
-              "finished_hold": "Anzeigedauer für Fertig (s)"
-            },
-            "data_description": {
-              "start_delay": "So lange muss die Startbedingung anhalten. Kurze Spitzen werden ausgefiltert.",
-              "stop_delay": "So lange muss die Endbedingung anhalten. Bei Geräten mit Programmpausen länger als eine normale Pause wählen.",
-              "finished_hold": "Dauer der Anzeige Fertig vor Aus. Für eine Fertigmeldung per Automation einen Wert über 0 verwenden."
-            }
-          },
-          "drying_limits": {
-            "name": "Trocknung des Geschirrs",
-            "data": {
-              "wait_for_drying": "Auf das Ende der Trocknung warten",
-              "drying_delay": "Ruhezeit nach dem letzten Trocknungsimpuls (s, ersetzt bei aktiver Trocknung die Stoppverzögerung)",
-              "drying_watts": "Trocknungsphase: maximale Leistung (W)",
-              "drying_start_delay": "Mindestdauer im Trocknungsbereich (s)",
-              "drying_duration": "Erwartete Restzeit bei bestätigter Trocknung (s, optional)"
-            },
-            "data_description": {
-              "wait_for_drying": "Aktiv lassen, wenn das Gerät beim Trocknen kleine Leistungsimpulse meldet. Bei passiver Trocknung kann die normale Stoppverzögerung genügen.",
-              "drying_delay": "Ersetzt die Stoppverzögerung, wenn auf Trocknung gewartet wird. Jede Spitze über der Stoppschwelle setzt die Ruhezeit zurück.",
-              "drying_watts": "Optional: Obergrenze für die Anzeige der Trocknungsphase. Mit Bestätigungszeit einstellen; unabhängig von der Fertigmeldung.",
-              "drying_start_delay": "So lange muss die Leistung unter oder auf der Trocknungsgrenze bleiben, bevor die Phase angezeigt wird.",
-              "drying_duration": "Optionale Restzeit ab bestätigter Trocknung, nur zur Schätzung des Endzeitpunkts."
-            }
-          },
-          "hood_light": {
-            "name": "Beleuchtung der Dunstabzugshaube",
-            "data": {
-              "light_min_watts": "Nur Beleuchtung: Untergrenze (W, optional)",
-              "light_max_watts": "Nur Beleuchtung: Obergrenze (W, optional)"
-            },
-            "data_description": {
-              "light_min_watts": "Untergrenze des gemessenen Bereichs für Licht ohne Lüfter. Beide Grenzen zusammen angeben.",
-              "light_max_watts": "Obergrenze für Licht ohne Lüfter. Werte innerhalb dieses Bereichs zählen nicht als Kochen."
-            }
-          }
+          "season_source": "Sensor der Integration Jahreszeit (optional)"
         },
         "data_description": {
+          "co_alarm": "Wähle die binäre Alarmmeldung des CO-Melders (frei/erkannt). Störung, Stummschaltung, Batterie und der Zahlenwert in ppm sind keine Alarmausgänge.",
           "washer_power": "Momentaner Verbrauch in Watt, z. B. von einer Messsteckdose. Leistungssensor, Aktivitätssensor oder beide auswählen.",
           "activity_source": "Binärsignal: Ein = Maschine läuft, Aus = inaktiv. Geeignet ist z. B. ein Betriebsstatus-Helfer. Ein Vibrationssensor passt nur, wenn sein Signal den Lauf zuverlässig abbildet. Mit Leistungssensor müssen beide für Fertig Ruhe melden.",
           "unload_source": "Quittiert nur die Erinnerung zum Entladen: z. B. Türkontakt oder Bewegung nach Programmende. Kein Signal für den Programmstart.",
@@ -180,32 +52,8 @@
           "window": "Optional: Offen bedeutet Lüftung. Das Fenster beendet keinen Duschgang.",
           "humidity_source": "Relative Luftfeuchtigkeit im Bad in %. Ihr Anstieg löst die Duscherkennung aus.",
           "fan": "Optional: Ventilator, Schalter oder binärer Laufstatus. Ein bedeutet Lüftung; mit Fensterkontakt genügt eine aktive Quelle.",
-          "minimum_temperature": "Nur ohne Raumreferenz: Unter diesem Wert ist der Ofen aus. Leer lassen, um nur den Trend zu verwenden.",
-          "off_delta": "Nur mit Raumsensor: Liegt die Temperatur am Ofen um weniger als diesen Wert über der mittleren Raumtemperatur, gilt der Ofen als aus. Beispiel: Bei 3 °C Grenze und 21 °C im Raum gilt der Ofen unter 24 °C als aus.",
-          "burn_rate": "Steigt die Temperatur am Ofen schneller als dieser Wert, deutet das auf Feuer hin.",
-          "cool_rate": "Ein stärkerer Abfall als dieser negative Wert deutet auf Abkühlen hin.",
-          "burn_delta": "Nur mit Raumreferenz: Bei schwachem Trend gilt der Ofen als aktiv, wenn er um mehr als diesen Wert wärmer ist als das Raummittel.",
-          "outdoor_source": "Optional: Aktuelle Außentemperatur vom Wettereintrag oder von einem Außensensor. Zusammen mit der Außengrenze einstellen.",
-          "outdoor_cutoff": "Ab dieser Außentemperatur meldet der Ofen Aus, auch während eines beobachteten Abbrands.",
-          "season_source": "Optional: Sensor der HA-Integration Jahreszeit. Ohne ihn wirkt die Jahreszeitenauswahl nicht.",
-          "allowed_seasons": "Nur neue Abbrände werden eingeschränkt. Ein laufender Abbrand darf bei einem Wechsel der Jahreszeit enden.",
-          "trend_seconds": "Zeitraum für den Vergleich der Feuchtemessungen. Er sollte mindestens zwei Meldungen deines Sensors umfassen.",
-          "rise_rate": "Mindestanstieg für den Start. Beispiel: von 40 % auf 42 % in einer Minute sind 2 Prozentpunkte/min.",
-          "end_rate": "Bei diesem Trend oder darunter beginnt die Stoppbestätigung. 0 bedeutet gleichbleibende oder sinkende Feuchte.",
-          "dry_margin": "Trocknen endet, sobald die Feuchte höchstens so viele Prozentpunkte über dem Ruhewert liegt.",
-          "baseline_seconds": "Wie schnell sich die Basisfeuchte im Ruhezustand anpasst. Leer: gleiche Dauer wie das Trendfenster.",
-          "start_watts": "Ab dieser gemessenen Leistung beginnt die Startbestätigung. Oberhalb von Standby und Stoppschwelle wählen.",
-          "stop_watts": "Bei dieser Leistung oder darunter beginnt die Stoppbestätigung. Ein erneuter Anstieg darüber unterbricht sie.",
-          "start_delay": "So lange muss die Startbedingung anhalten. Kurze Spitzen werden ausgefiltert.",
-          "stop_delay": "So lange muss die Endbedingung anhalten. Bei Geräten mit Programmpausen länger als eine normale Pause wählen.",
-          "finished_hold": "Dauer der Anzeige Fertig vor Aus. Für eine Fertigmeldung per Automation einen Wert über 0 verwenden.",
-          "wait_for_drying": "Aktiv lassen, wenn das Gerät beim Trocknen kleine Leistungsimpulse meldet. Bei passiver Trocknung kann die normale Stoppverzögerung genügen.",
-          "drying_delay": "Ersetzt die Stoppverzögerung, wenn auf Trocknung gewartet wird. Jede Spitze über der Stoppschwelle setzt die Ruhezeit zurück.",
-          "drying_watts": "Optional: Obergrenze für die Anzeige der Trocknungsphase. Mit Bestätigungszeit einstellen; unabhängig von der Fertigmeldung.",
-          "drying_start_delay": "So lange muss die Leistung unter oder auf der Trocknungsgrenze bleiben, bevor die Phase angezeigt wird.",
-          "drying_duration": "Optionale Restzeit ab bestätigter Trocknung, nur zur Schätzung des Endzeitpunkts.",
-          "light_min_watts": "Untergrenze des gemessenen Bereichs für Licht ohne Lüfter. Beide Grenzen zusammen angeben.",
-          "light_max_watts": "Obergrenze für Licht ohne Lüfter. Werte innerhalb dieses Bereichs zählen nicht als Kochen."
+          "outdoor_source": "Optional. Ab 18 °C gilt der Ofen als aus. Die Grenze ist auf der Geräteseite einstellbar.",
+          "season_source": "Optional. Standardmäßig sind Herbst und Winter freigegeben."
         }
       },
       "reconfigure": {
@@ -215,7 +63,7 @@
           "activity_source": "Aktivitätssensor der Waschmaschine",
           "unload_source": "Entladen bei Bewegung oder Türöffnung bestätigen (optional)",
           "area_id": "Raum",
-          "co_alarm": "CO Melder (optional)",
+          "co_alarm": "Alarmausgang des CO-Melders (optional)",
           "stove_temperature": "Temperatursensor",
           "room_sources": "Raumtemperatursensoren (optional)",
           "name": "Name",
@@ -223,140 +71,13 @@
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
-          "max_age": "Maximales Messwertalter (s, optional)",
           "humidity_source": "Feuchtigkeitssensor im Bad (Hygrometer)",
           "fan": "Badlüfter zur Lüftung",
-          "minimum_temperature": "Mindesttemperatur bei Erkennung ohne Raumsensor (°C, optional)",
-          "off_delta": "Temperaturabstand zum Raum für „Ofen aus“ (°C)",
-          "burn_rate": "Feuer an bei Anstieg über (°C/h)",
-          "cool_rate": "Abkühlen bei Temperaturtrend unter (°C/h)",
-          "burn_delta": "Feuer an bei Temperaturdifferenz über (°C)",
           "outdoor_source": "Lokale Wetterentität oder Außentemperatursensor (optional)",
-          "outdoor_cutoff": "Ofen ab dieser Außentemperatur als aus melden (°C)",
-          "season_source": "Sensor der Integration Jahreszeit (optional)",
-          "allowed_seasons": "Jahreszeiten, in denen ein Brennvorgang beginnen darf",
-          "trend_seconds": "Trendfenster (s)",
-          "rise_rate": "Feuchteanstieg zum Start (Prozentpunkte/min)",
-          "end_rate": "Feuchtetrend zum Ende (Prozentpunkte/min)",
-          "dry_margin": "Trockentoleranz über Basisfeuchte (Prozentpunkte)",
-          "baseline_seconds": "Anpassungszeit der Basisfeuchte im Ruhezustand (s, optional)",
-          "start_watts": "Einschaltschwelle (W)",
-          "stop_watts": "Ausschaltschwelle (W)",
-          "start_delay": "Mindestdauer der Startbedingung (s)",
-          "stop_delay": "Mindestdauer der Stoppbedingung (s)",
-          "finished_hold": "Anzeigedauer für Fertig (s)",
-          "wait_for_drying": "Auf das Ende der Trocknung warten",
-          "drying_delay": "Ruhezeit nach dem letzten Trocknungsimpuls (s, ersetzt bei aktiver Trocknung die Stoppverzögerung)",
-          "drying_watts": "Trocknungsphase: maximale Leistung (W)",
-          "drying_start_delay": "Mindestdauer im Trocknungsbereich (s)",
-          "drying_duration": "Erwartete Restzeit bei bestätigter Trocknung (s, optional)",
-          "light_min_watts": "Nur Beleuchtung: Untergrenze (W, optional)",
-          "light_max_watts": "Nur Beleuchtung: Obergrenze (W, optional)"
-        },
-        "sections": {
-          "stove_limits": {
-            "name": "Temperaturen und Brennerkennung",
-            "data": {
-              "minimum_temperature": "Mindesttemperatur bei Erkennung ohne Raumsensor (°C, optional)",
-              "off_delta": "Temperaturabstand zum Raum für „Ofen aus“ (°C)",
-              "burn_rate": "Feuer an bei Anstieg über (°C/h)",
-              "cool_rate": "Abkühlen bei Temperaturtrend unter (°C/h)",
-              "burn_delta": "Feuer an bei Temperaturdifferenz über (°C)"
-            },
-            "data_description": {
-              "minimum_temperature": "Nur ohne Raumreferenz: Unter diesem Wert ist der Ofen aus. Leer lassen, um nur den Trend zu verwenden.",
-              "off_delta": "Nur mit Raumsensor: Liegt die Temperatur am Ofen um weniger als diesen Wert über der mittleren Raumtemperatur, gilt der Ofen als aus. Beispiel: Bei 3 °C Grenze und 21 °C im Raum gilt der Ofen unter 24 °C als aus.",
-              "burn_rate": "Steigt die Temperatur am Ofen schneller als dieser Wert, deutet das auf Feuer hin.",
-              "cool_rate": "Ein stärkerer Abfall als dieser negative Wert deutet auf Abkühlen hin.",
-              "burn_delta": "Nur mit Raumreferenz: Bei schwachem Trend gilt der Ofen als aktiv, wenn er um mehr als diesen Wert wärmer ist als das Raummittel."
-            }
-          },
-          "stove_season": {
-            "name": "Außentemperatur und Jahreszeit",
-            "data": {
-              "outdoor_source": "Lokale Wetterentität oder Außentemperatursensor (optional)",
-              "outdoor_cutoff": "Ofen ab dieser Außentemperatur als aus melden (°C)",
-              "season_source": "Sensor der Integration Jahreszeit (optional)",
-              "allowed_seasons": "Jahreszeiten, in denen ein Brennvorgang beginnen darf"
-            },
-            "data_description": {
-              "outdoor_source": "Optional: Aktuelle Außentemperatur vom Wettereintrag oder von einem Außensensor. Zusammen mit der Außengrenze einstellen.",
-              "outdoor_cutoff": "Ab dieser Außentemperatur meldet der Ofen Aus, auch während eines beobachteten Abbrands.",
-              "season_source": "Optional: Sensor der HA-Integration Jahreszeit. Ohne ihn wirkt die Jahreszeitenauswahl nicht.",
-              "allowed_seasons": "Nur neue Abbrände werden eingeschränkt. Ein laufender Abbrand darf bei einem Wechsel der Jahreszeit enden."
-            }
-          },
-          "humidity_limits": {
-            "name": "Feuchtetrend und Trocknung",
-            "data": {
-              "trend_seconds": "Trendfenster (s)",
-              "rise_rate": "Feuchteanstieg zum Start (Prozentpunkte/min)",
-              "end_rate": "Feuchtetrend zum Ende (Prozentpunkte/min)",
-              "dry_margin": "Trockentoleranz über Basisfeuchte (Prozentpunkte)",
-              "baseline_seconds": "Anpassungszeit der Basisfeuchte im Ruhezustand (s, optional)"
-            },
-            "data_description": {
-              "trend_seconds": "Zeitraum für den Vergleich der Feuchtemessungen. Er sollte mindestens zwei Meldungen deines Sensors umfassen.",
-              "rise_rate": "Mindestanstieg für den Start. Beispiel: von 40 % auf 42 % in einer Minute sind 2 Prozentpunkte/min.",
-              "end_rate": "Bei diesem Trend oder darunter beginnt die Stoppbestätigung. 0 bedeutet gleichbleibende oder sinkende Feuchte.",
-              "dry_margin": "Trocknen endet, sobald die Feuchte höchstens so viele Prozentpunkte über dem Ruhewert liegt.",
-              "baseline_seconds": "Wie schnell sich die Basisfeuchte im Ruhezustand anpasst. Leer: gleiche Dauer wie das Trendfenster."
-            }
-          },
-          "power_limits": {
-            "name": "Leistungsschwellen",
-            "data": {
-              "start_watts": "Einschaltschwelle (W)",
-              "stop_watts": "Ausschaltschwelle (W)"
-            },
-            "data_description": {
-              "start_watts": "Ab dieser gemessenen Leistung beginnt die Startbestätigung. Oberhalb von Standby und Stoppschwelle wählen.",
-              "stop_watts": "Bei dieser Leistung oder darunter beginnt die Stoppbestätigung. Ein erneuter Anstieg darüber unterbricht sie."
-            }
-          },
-          "timing": {
-            "name": "Bestätigungszeiten und Statusdauer",
-            "data": {
-              "start_delay": "Mindestdauer der Startbedingung (s)",
-              "stop_delay": "Mindestdauer der Stoppbedingung (s)",
-              "finished_hold": "Anzeigedauer für Fertig (s)"
-            },
-            "data_description": {
-              "start_delay": "So lange muss die Startbedingung anhalten. Kurze Spitzen werden ausgefiltert.",
-              "stop_delay": "So lange muss die Endbedingung anhalten. Bei Geräten mit Programmpausen länger als eine normale Pause wählen.",
-              "finished_hold": "Dauer der Anzeige Fertig vor Aus. Für eine Fertigmeldung per Automation einen Wert über 0 verwenden."
-            }
-          },
-          "drying_limits": {
-            "name": "Trocknung des Geschirrs",
-            "data": {
-              "wait_for_drying": "Auf das Ende der Trocknung warten",
-              "drying_delay": "Ruhezeit nach dem letzten Trocknungsimpuls (s, ersetzt bei aktiver Trocknung die Stoppverzögerung)",
-              "drying_watts": "Trocknungsphase: maximale Leistung (W)",
-              "drying_start_delay": "Mindestdauer im Trocknungsbereich (s)",
-              "drying_duration": "Erwartete Restzeit bei bestätigter Trocknung (s, optional)"
-            },
-            "data_description": {
-              "wait_for_drying": "Aktiv lassen, wenn das Gerät beim Trocknen kleine Leistungsimpulse meldet. Bei passiver Trocknung kann die normale Stoppverzögerung genügen.",
-              "drying_delay": "Ersetzt die Stoppverzögerung, wenn auf Trocknung gewartet wird. Jede Spitze über der Stoppschwelle setzt die Ruhezeit zurück.",
-              "drying_watts": "Optional: Obergrenze für die Anzeige der Trocknungsphase. Mit Bestätigungszeit einstellen; unabhängig von der Fertigmeldung.",
-              "drying_start_delay": "So lange muss die Leistung unter oder auf der Trocknungsgrenze bleiben, bevor die Phase angezeigt wird.",
-              "drying_duration": "Optionale Restzeit ab bestätigter Trocknung, nur zur Schätzung des Endzeitpunkts."
-            }
-          },
-          "hood_light": {
-            "name": "Beleuchtung der Dunstabzugshaube",
-            "data": {
-              "light_min_watts": "Nur Beleuchtung: Untergrenze (W, optional)",
-              "light_max_watts": "Nur Beleuchtung: Obergrenze (W, optional)"
-            },
-            "data_description": {
-              "light_min_watts": "Untergrenze des gemessenen Bereichs für Licht ohne Lüfter. Beide Grenzen zusammen angeben.",
-              "light_max_watts": "Obergrenze für Licht ohne Lüfter. Werte innerhalb dieses Bereichs zählen nicht als Kochen."
-            }
-          }
+          "season_source": "Sensor der Integration Jahreszeit (optional)"
         },
         "data_description": {
+          "co_alarm": "Wähle die binäre Alarmmeldung des CO-Melders (frei/erkannt). Störung, Stummschaltung, Batterie und der Zahlenwert in ppm sind keine Alarmausgänge.",
           "washer_power": "Momentaner Verbrauch in Watt, z. B. von einer Messsteckdose. Leistungssensor, Aktivitätssensor oder beide auswählen.",
           "activity_source": "Binärsignal: Ein = Maschine läuft, Aus = inaktiv. Geeignet ist z. B. ein Betriebsstatus-Helfer. Ein Vibrationssensor passt nur, wenn sein Signal den Lauf zuverlässig abbildet. Mit Leistungssensor müssen beide für Fertig Ruhe melden.",
           "unload_source": "Quittiert nur die Erinnerung zum Entladen: z. B. Türkontakt oder Bewegung nach Programmende. Kein Signal für den Programmstart.",
@@ -367,68 +88,60 @@
           "window": "Optional: Offen bedeutet Lüftung. Das Fenster beendet keinen Duschgang.",
           "humidity_source": "Relative Luftfeuchtigkeit im Bad in %. Ihr Anstieg löst die Duscherkennung aus.",
           "fan": "Optional: Ventilator, Schalter oder binärer Laufstatus. Ein bedeutet Lüftung; mit Fensterkontakt genügt eine aktive Quelle.",
-          "minimum_temperature": "Nur ohne Raumreferenz: Unter diesem Wert ist der Ofen aus. Leer lassen, um nur den Trend zu verwenden.",
-          "off_delta": "Nur mit Raumsensor: Liegt die Temperatur am Ofen um weniger als diesen Wert über der mittleren Raumtemperatur, gilt der Ofen als aus. Beispiel: Bei 3 °C Grenze und 21 °C im Raum gilt der Ofen unter 24 °C als aus.",
-          "burn_rate": "Steigt die Temperatur am Ofen schneller als dieser Wert, deutet das auf Feuer hin.",
-          "cool_rate": "Ein stärkerer Abfall als dieser negative Wert deutet auf Abkühlen hin.",
-          "burn_delta": "Nur mit Raumreferenz: Bei schwachem Trend gilt der Ofen als aktiv, wenn er um mehr als diesen Wert wärmer ist als das Raummittel.",
-          "outdoor_source": "Optional: Aktuelle Außentemperatur vom Wettereintrag oder von einem Außensensor. Zusammen mit der Außengrenze einstellen.",
-          "outdoor_cutoff": "Ab dieser Außentemperatur meldet der Ofen Aus, auch während eines beobachteten Abbrands.",
-          "season_source": "Optional: Sensor der HA-Integration Jahreszeit. Ohne ihn wirkt die Jahreszeitenauswahl nicht.",
-          "allowed_seasons": "Nur neue Abbrände werden eingeschränkt. Ein laufender Abbrand darf bei einem Wechsel der Jahreszeit enden.",
-          "trend_seconds": "Zeitraum für den Vergleich der Feuchtemessungen. Er sollte mindestens zwei Meldungen deines Sensors umfassen.",
-          "rise_rate": "Mindestanstieg für den Start. Beispiel: von 40 % auf 42 % in einer Minute sind 2 Prozentpunkte/min.",
-          "end_rate": "Bei diesem Trend oder darunter beginnt die Stoppbestätigung. 0 bedeutet gleichbleibende oder sinkende Feuchte.",
-          "dry_margin": "Trocknen endet, sobald die Feuchte höchstens so viele Prozentpunkte über dem Ruhewert liegt.",
-          "baseline_seconds": "Wie schnell sich die Basisfeuchte im Ruhezustand anpasst. Leer: gleiche Dauer wie das Trendfenster.",
-          "start_watts": "Ab dieser gemessenen Leistung beginnt die Startbestätigung. Oberhalb von Standby und Stoppschwelle wählen.",
-          "stop_watts": "Bei dieser Leistung oder darunter beginnt die Stoppbestätigung. Ein erneuter Anstieg darüber unterbricht sie.",
-          "start_delay": "So lange muss die Startbedingung anhalten. Kurze Spitzen werden ausgefiltert.",
-          "stop_delay": "So lange muss die Endbedingung anhalten. Bei Geräten mit Programmpausen länger als eine normale Pause wählen.",
-          "finished_hold": "Dauer der Anzeige Fertig vor Aus. Für eine Fertigmeldung per Automation einen Wert über 0 verwenden.",
-          "wait_for_drying": "Aktiv lassen, wenn das Gerät beim Trocknen kleine Leistungsimpulse meldet. Bei passiver Trocknung kann die normale Stoppverzögerung genügen.",
-          "drying_delay": "Ersetzt die Stoppverzögerung, wenn auf Trocknung gewartet wird. Jede Spitze über der Stoppschwelle setzt die Ruhezeit zurück.",
-          "drying_watts": "Optional: Obergrenze für die Anzeige der Trocknungsphase. Mit Bestätigungszeit einstellen; unabhängig von der Fertigmeldung.",
-          "drying_start_delay": "So lange muss die Leistung unter oder auf der Trocknungsgrenze bleiben, bevor die Phase angezeigt wird.",
-          "drying_duration": "Optionale Restzeit ab bestätigter Trocknung, nur zur Schätzung des Endzeitpunkts.",
-          "light_min_watts": "Untergrenze des gemessenen Bereichs für Licht ohne Lüfter. Beide Grenzen zusammen angeben.",
-          "light_max_watts": "Obergrenze für Licht ohne Lüfter. Werte innerhalb dieses Bereichs zählen nicht als Kochen."
-        }
+          "outdoor_source": "Optional. Ab 18 °C gilt der Ofen als aus. Die Grenze ist auf der Geräteseite einstellbar.",
+          "season_source": "Optional. Standardmäßig sind Herbst und Winter freigegeben."
+        },
+        "description": "Wähle die Sensoren für das Gerät. Grenzwerte und Zeiten findest du danach auf der Geräteseite unter Konfiguration."
       }
     },
     "error": {
       "washer_input_required": "Wähle einen Leistungssensor, einen Aktivitätssensor oder beide.",
-      "drying_pair": "Gib Leistungsobergrenze und Mindestdauer für die Trocknung an.",
-      "drying_range": "Die Trocknungsobergrenze muss mindestens der Ausschaltschwelle entsprechen und unter der Einschaltschwelle liegen.",
-      "drying_estimate": "Richte die Trocknungserkennung ein und wähle eine positive Restzeit.",
-      "season_pair": "Wähle einen Jahreszeitensensor und mindestens eine erlaubte Jahreszeit.",
-      "outdoor_pair": "Wähle eine Außenquelle und gib ihre Abschalttemperatur in °C an.",
       "invalid_area": "Wähle einen vorhandenen Bereich.",
       "invalid_room_sources": "Wähle unterschiedliche Raumtemperatursensoren, ohne Hauptsensor oder DeviceMaker-Entitäten.",
       "empty_name": "Gib einen Namen ein.",
       "invalid_temperature_source": "Wähle einen Temperatursensor aus.",
-      "invalid_source": "Wähle eine passende Quelle außerhalb von DeviceMaker.",
-      "invalid_setting": "Gib einen gültigen endlichen Wert ein.",
-      "threshold_order": "Die Einschaltschwelle muss über der Ausschaltschwelle liegen.",
-      "light_range": "Gib beide Grenzen für den reinen Lichtbetrieb an, die Untergrenze zuerst."
+      "invalid_source": "Wähle eine passende Quelle außerhalb von DeviceMaker."
     },
     "abort": {
       "reconfigure_successful": "Gerät aktualisiert."
     }
   },
   "entity": {
-    "button": {"acknowledge_unload": {"name": "Als entladen markieren"}},
+    "button": {
+      "acknowledge_unload": {
+        "name": "Als entladen markieren"
+      },
+      "reset_max_age": {
+        "name": "Altersgrenze ausschalten"
+      },
+      "reset_minimum_temperature": {
+        "name": "Mindesttemperatur ausschalten"
+      },
+      "reset_baseline_seconds": {
+        "name": "Trendfenster für Basisfeuchte verwenden"
+      },
+      "reset_drying_phase": {
+        "name": "Trocknungserkennung und Schätzung ausschalten"
+      },
+      "reset_drying_duration": {
+        "name": "Restzeitschätzung ausschalten"
+      },
+      "reset_hood_light": {
+        "name": "Licht-Leistungsbereich ausschalten"
+      }
+    },
     "sensor": {
-      "transition_at": {"name": "Zeitpunkt des ausstehenden Zustandswechsels"},
+      "transition_at": {"name": "Statusbestätigung fällig"},
       "drying_estimated_end": {"name": "Voraussichtliches Trocknungsende"},
       "baseline_humidity": {"name": "Basisfeuchte im Ruhezustand"},
-      "humidity_excess": {"name": "Luftfeuchte über Basiswert"},
-      "burn_history": {"name": "Brennverlauf"},
+      "humidity_excess": {"name": "Luftfeuchte über Basiswert (Prozentpunkte)"},
+      "burn_history": {"name": "Brennverlauf", "state": {"empty": "Noch kein Abbrand aufgezeichnet", "completed": "Letzter Abbrand abgeschlossen", "interrupted": "Letzter Abbrand unterbrochen"}},
       "detection_reason": {
         "name": "Erkennungsgrund",
         "state": {
           "detection_disabled": "Erkennung ausgeschaltet",
           "source_unavailable": "Erforderlicher Messwert fehlt, ist ungültig oder veraltet",
+          "holding_stove_state": "Letzter Ofenstatus bleibt bis zu neuen Messwerten erhalten",
           "outdoor_unavailable": "Außentemperatur nicht verfügbar",
           "outdoor_cutoff": "Außentemperatur hat die Abschaltschwelle erreicht",
           "season_unavailable": "Jahreszeit nicht verfügbar",
@@ -460,7 +173,7 @@
       "stove_status": {"name": "Status", "state": {"off": "Aus", "active": "Feuer an", "cooldown": "Abkühlen", "co_alarm": "Gefahr: CO-Melder meldet Alarm"}},
       "ceiling_temperature": {"name": "Deckentemperatur"},
       "room_temperature": {"name": "Mittlere Raumtemperatur"},
-      "temperature_delta": {"name": "Temperaturdifferenz Decke zu Raum"},
+      "temperature_delta": {"name": "Temperaturdifferenz"},
       "temperature_rate": {"name": "Temperaturtrend an der Decke"},
       "status": {
         "name": "Status",
@@ -530,7 +243,110 @@
     "switch": {
       "enabled": {
         "name": "Erkennung aktiviert"
+      },
+      "wait_for_drying": {
+        "name": "Auf das Ende der Trocknung warten"
+      },
+      "allow_spring": {
+        "name": "Abbrand im Frühling zulassen"
+      },
+      "allow_summer": {
+        "name": "Abbrand im Sommer zulassen"
+      },
+      "allow_autumn": {
+        "name": "Abbrand im Herbst zulassen"
+      },
+      "allow_winter": {
+        "name": "Abbrand im Winter zulassen"
       }
+    },
+    "number": {
+      "max_age": {
+        "name": "Maximales Messwertalter"
+      },
+      "minimum_temperature": {
+        "name": "Mindesttemperatur bei Erkennung ohne Raumsensor"
+      },
+      "off_delta": {
+        "name": "Temperaturabstand zum Raum für „Ofen aus“"
+      },
+      "burn_rate": {
+        "name": "Feuer an bei Anstieg über"
+      },
+      "cool_rate": {
+        "name": "Abkühlen bei Temperaturtrend unter"
+      },
+      "burn_delta": {
+        "name": "Feuer an bei Temperaturdifferenz über"
+      },
+      "outdoor_cutoff": {
+        "name": "Ofen ab dieser Außentemperatur als aus melden"
+      },
+      "trend_seconds": {
+        "name": "Trendfenster"
+      },
+      "rise_rate": {
+        "name": "Feuchteanstieg zum Start"
+      },
+      "end_rate": {
+        "name": "Feuchtetrend zum Ende"
+      },
+      "dry_margin": {
+        "name": "Trockentoleranz über Basisfeuchte"
+      },
+      "baseline_seconds": {
+        "name": "Anpassungszeit der Basisfeuchte im Ruhezustand"
+      },
+      "start_watts": {
+        "name": "Einschaltschwelle"
+      },
+      "stop_watts": {
+        "name": "Ausschaltschwelle"
+      },
+      "start_delay": {
+        "name": "Mindestdauer der Startbedingung"
+      },
+      "stop_delay": {
+        "name": "Mindestdauer der Stoppbedingung"
+      },
+      "finished_hold": {
+        "name": "Anzeigedauer für Fertig"
+      },
+      "drying_delay": {
+        "name": "Ruhezeit nach dem letzten Trocknungsimpuls"
+      },
+      "drying_watts": {
+        "name": "Trocknungsphase: maximale Leistung"
+      },
+      "drying_start_delay": {
+        "name": "Mindestdauer im Trocknungsbereich"
+      },
+      "drying_duration": {
+        "name": "Erwartete Restzeit bei bestätigter Trocknung"
+      },
+      "light_min_watts": {
+        "name": "Nur Beleuchtung: Untergrenze"
+      },
+      "light_max_watts": {
+        "name": "Nur Beleuchtung: Obergrenze"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_setting": {
+      "message": "Gib einen gültigen endlichen Wert ein."
+    },
+    "threshold_order": {
+      "message": "Die Einschaltschwelle muss über der Ausschaltschwelle liegen."
+    },
+    "drying_range": {
+      "message": "Die Trocknungsobergrenze muss mindestens der Ausschaltschwelle entsprechen und unter der Einschaltschwelle liegen."
+    },
+    "light_range": {
+      "message": "Die Untergrenze für den reinen Lichtbetrieb darf nicht über der Obergrenze liegen."
+    },
+    "season_pair": {
+      "message": "Solange ein Jahreszeitensensor ausgewählt ist, muss mindestens eine Jahreszeit erlaubt sein."
     }
   }
 }

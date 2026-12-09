@@ -26,18 +26,22 @@ from .const import DOMAIN
 from .deadline import TransitionDeadline
 from .detection import Detector
 from .profiles import LAUNDRY, inputs
-from .stove import SEASONS, StoveTrend, single_sensor_decision, stove_decision
+from .stove import (
+    SEASONS,
+    STOVE_THRESHOLDS,
+    StoveTrend,
+    single_sensor_decision,
+    stove_decision,
+)
+
+STOVE_GRACE_SECONDS = 300
 
 
 def reading(state: State | None, kind: str | None) -> float | None:
     if state is None or state.attributes.get("restored"):
         return None
-    if kind is None or (
-        kind == "carbon_monoxide" and state.attributes.get("device_class") == kind
-    ):
+    if kind is None:
         return {"on": 1.0, "off": 0.0}.get(state.state)
-    if kind == "carbon_monoxide":
-        return None
     if kind == "weather_temperature":
         if state.state in ("unknown", "unavailable"):
             return None
@@ -83,6 +87,8 @@ class DeviceRuntime:
         self.stove_trend = StoveTrend()
         self.reason = "source_unavailable"
         self.stove_cycle_open = False
+        self.stove_gap_since: float | None = None
+        self.missing_stove_inputs: list[str] = []
         self.burning_seconds: float | None = None
         self.burn_began: float | None = None
         self.transition_due: float | None = None
@@ -167,21 +173,20 @@ class DeviceRuntime:
                     self.hass, self.sources.values(), registry_changed
                 )
             )
-            if "max_age" in self.entry.options or self.mode in ("shower", "wood_stove"):
 
-                @callback
-                def primary_report(data: dict[str, Any]) -> bool:
-                    return (
-                        data["entity_id"] in self.sources.values()
-                        if self.mode == "wood_stove"
-                        else data["entity_id"] == self.sources.get("source")
-                    )
+            @callback
+            def primary_report(data: dict[str, Any]) -> bool:
+                if self.mode == "wood_stove":
+                    return data["entity_id"] in self.sources.values()
+                return (
+                    self.mode == "shower" or "max_age" in self.entry.options
+                ) and data["entity_id"] == self.sources.get("source")
 
-                self.entry.async_on_unload(
-                    self.hass.bus.async_listen(
-                        EVENT_STATE_REPORTED, changed, event_filter=primary_report
-                    )
+            self.entry.async_on_unload(
+                self.hass.bus.async_listen(
+                    EVENT_STATE_REPORTED, changed, event_filter=primary_report
                 )
+            )
         self.entry.async_on_unload(self.close)
         if (
             self.stats.get("last_end")
@@ -200,7 +205,12 @@ class DeviceRuntime:
     @callback
     def close(self) -> None:
         if not self.closed and self.burn_began is not None:
-            self._record_burn(self.hass.loop.time(), dt_util.utcnow(), "interrupted")
+            if self.stove_gap_since is not None:
+                self._archive_burn("interrupted")
+            else:
+                self._record_burn(
+                    self.hass.loop.time(), dt_util.utcnow(), "interrupted"
+                )
         self.closed = True
         self.deadline.cancel()
 
@@ -222,6 +232,43 @@ class DeviceRuntime:
         self.stats["enabled"] = enabled
         self.save()
         self.evaluate(sample=True)
+
+    @callback
+    def apply_options(self, options: dict[str, Any]) -> None:
+        """Commit a validated edit without unloading or losing an observed cycle."""
+        old = self.entry.options
+        changed = {
+            k for k in old.keys() | options.keys() if old.get(k) != options.get(k)
+        }
+        if not changed or self.closed:
+            return
+        self.hass.config_entries.async_update_entry(self.entry, options=options)
+        self.detector.settings = self.entry.options
+        if changed & {
+            "start_delay",
+            "stop_delay",
+            "start_watts",
+            "stop_watts",
+            "drying_delay",
+            "wait_for_drying",
+            "light_min_watts",
+            "light_max_watts",
+            "trend_seconds",
+            "rise_rate",
+            "end_rate",
+        }:
+            self.detector.clear_candidate()
+        if changed & {"drying_watts", "drying_start_delay"}:
+            self.detector.drying = False
+            self.detector.drying_start_due = None
+            self.drying_end = None
+        if "drying_duration" in changed:
+            self.drying_end = None
+        if "finished_hold" in changed and self.detector.finished_until is not None:
+            self.detector.finished_until += (
+                options["finished_hold"] - old["finished_hold"]
+            )
+        self.evaluate()
 
     @callback
     def evaluate(
@@ -276,6 +323,32 @@ class DeviceRuntime:
                 self.available = self.available and room is not None
             if self.stats["enabled"]:
                 override = self._stove_override()
+            self.missing_stove_inputs = [
+                self.sources.get(key, key)
+                for key in ("source", *self.room_keys)
+                if self.values.get(key) is None
+            ]
+            if override in (
+                (False, "outdoor_unavailable"),
+                (False, "season_unavailable"),
+            ):
+                key = (
+                    "outdoor_source"
+                    if override[1] == "outdoor_unavailable"
+                    else "season_source"
+                )
+                self.missing_stove_inputs.append(self.sources.get(key, key))
+            if value is None:
+                self.stove_trend = StoveTrend()
+            elif sample and self.stats["enabled"] and override is None:
+                self.stove_trend.report((reported_at or wall).timestamp(), value)
+            waiting = not self.available or (
+                self.stove_trend.rate is None and not self._below_off_difference()
+            )
+            if self._hold_stove_state(now, wall, waiting, override, delays):
+                self.deadline.schedule(timedelta(seconds=min(delays)), self.evaluate)
+                async_dispatcher_send(self.hass, self.signal)
+                return
         if not self.available or override is not None:
             self.detector = Detector(self.mode, self.entry.options)
             if override is not None:
@@ -296,8 +369,6 @@ class DeviceRuntime:
                 self.burning_seconds = None
         elif self.mode == "wood_stove":
             assert value is not None
-            if sample:
-                self.stove_trend.report((reported_at or wall).timestamp(), value)
             self._update_stove(now, wall)
         else:
             assert value is not None
@@ -331,6 +402,52 @@ class DeviceRuntime:
             self.deadline.schedule(timedelta(seconds=min(delays)), self.evaluate)
         async_dispatcher_send(self.hass, self.signal)
 
+    def _below_off_difference(self) -> bool:
+        delta = self.values.get("temperature_delta")
+        return delta is not None and delta < self.entry.options.get(
+            "off_delta", STOVE_THRESHOLDS["off_delta"]
+        )
+
+    def _hold_stove_state(
+        self,
+        now: float,
+        wall: datetime,
+        waiting: bool,
+        override: tuple[bool, str] | None,
+        delays: list[float],
+    ) -> bool:
+        """Freeze only a confirmed thermal state; never charge time without inputs."""
+        can_hold = self.stats["enabled"] and override is None
+        if self.stove_gap_since is None:
+            if not (
+                waiting and can_hold and (self.stove_cycle_open or self.observed_idle)
+            ):
+                return False
+            self.stove_gap_since = now
+            if self.started is not None:
+                assert self.burning_seconds is not None
+                self.burning_seconds += now - self.started
+                self.started = None
+            if self.burn_began is not None:
+                self._record_burn(now, wall, None)
+        elapsed = now - self.stove_gap_since
+        if can_hold and elapsed < STOVE_GRACE_SECONDS:
+            if waiting:
+                self.available = True
+                self.reason = "holding_stove_state"
+                delays.append(STOVE_GRACE_SECONDS - elapsed)
+                return True
+            if self.burn_began is not None:
+                self.burn_began += elapsed
+        else:
+            if self.burn_began is not None:
+                self._archive_burn("interrupted")
+            self.burn_began = self.burning_seconds = None
+            self.observed_idle = self.stove_cycle_open = False
+            self.detector.state = "unknown"
+        self.stove_gap_since = None
+        return False
+
     def _stove_override(self) -> tuple[bool, str] | None:
         """Return availability and reason when a gate overrides thermal detection."""
         if "outdoor_source" in self.entry.data:
@@ -354,11 +471,13 @@ class DeviceRuntime:
     def _update_stove(self, now: float, wall: datetime) -> None:
         rate = self.stove_trend.rate
         delta = self.values["temperature_delta"]
-        if rate is None:
+        if self._below_off_difference():
+            state, self.reason = "off", "below_off_difference"
+        elif rate is None:
             self.detector.state = "unknown"
             self.reason = "waiting_for_trend"
             return
-        if self.room_keys:
+        elif self.room_keys:
             assert delta is not None
             state, self.reason = stove_decision(delta, rate, self.entry.options)
         else:
@@ -421,6 +540,15 @@ class DeviceRuntime:
     def _update_cycle(
         self, value: float, now: float, wall: datetime, sample: bool
     ) -> None:
+        # Resume drying against the actual pre-shower baseline, rather than
+        # learning the still-humid room as idle after restart or source loss.
+        if (
+            self.mode == "shower"
+            and self.detector.baseline is None
+            and "post_shower_baseline" in self.stats
+        ):
+            self.detector.baseline = self.stats["post_shower_baseline"]
+            self.detector.state = "drying"
         previous = self.detector.state
         candidate_since = (
             self.detector.since if self.detector.pending == "active" else now
@@ -428,6 +556,21 @@ class DeviceRuntime:
         was_confirming = self.detector.pending == "active"
         activity_on = self.values.get("activity_source") == 1
         self.detector.update(value, now, sample=sample, activity_on=activity_on)
+        if (
+            self.mode == "shower"
+            and self.detector.state == "drying"
+            and previous == "active"
+        ):
+            baseline = self.detector.baseline
+            if (
+                baseline is not None
+                and value > baseline + self.entry.options["dry_margin"]
+            ):
+                self.stats["post_shower_baseline"] = baseline
+                self.save()
+        if self.detector.state == "off" and "post_shower_baseline" in self.stats:
+            del self.stats["post_shower_baseline"]
+            self.save()
         if (
             self.mode in LAUNDRY
             and previous != "active"
@@ -523,7 +666,11 @@ class DeviceRuntime:
             return self.transition_at
         if key == "burn_history":
             history = self.stats.get("burn_history")
-            return datetime.fromisoformat(history[0]["end"]) if history else None
+            if not history:
+                return "empty"
+            return (
+                "completed" if history[0]["outcome"] == "completed" else "interrupted"
+            )
         if key == "baseline_humidity":
             return self.detector.baseline
         if key == "humidity_excess":
@@ -542,6 +689,8 @@ class DeviceRuntime:
                 if self.mode == "wood_stove" or not self.available:
                     return self.reason
                 return self.detector.activity_reason()
+            if self.mode == "dishwasher" and self.detector.drying and self.available:
+                return "drying"
             return (
                 self.detector.state
                 if self.available and self.detector.state != "unknown"

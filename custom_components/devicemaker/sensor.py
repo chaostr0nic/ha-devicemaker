@@ -8,6 +8,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import DeviceMakerEntity, remove_unused_entities
@@ -33,7 +34,7 @@ async def async_setup_entry(
     ]
     if "energy" in entry.data:
         keys.append("last_energy")
-    if "drying_duration" in entry.options:
+    if entry.data["profile"] == "dishwasher":
         keys.append("drying_estimated_end")
     if entry.data["profile"] == "shower":
         keys += [
@@ -71,6 +72,8 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             self._attr_options = ["off", "active"]
             if runtime.entry.data["profile"] in APPLIANCES:
                 self._attr_options.append("finished")
+                if runtime.mode == "dishwasher":
+                    self._attr_options.append("drying")
             elif runtime.mode == "shower":
                 self._attr_options.append("drying")
             elif runtime.mode == "wood_stove":
@@ -84,6 +87,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             self._attr_options = [
                 "detection_disabled",
                 "source_unavailable",
+                "holding_stove_state",
                 "outdoor_unavailable",
                 "outdoor_cutoff",
                 "season_unavailable",
@@ -122,10 +126,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             "last_start",
             "last_end",
             "transition_at",
-            "burn_history",
             "drying_estimated_end",
         ):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
+            if key == "transition_at":
+                self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        elif key == "burn_history":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = ["empty", "completed", "interrupted"]
         elif key in (
             "current_runtime",
             "last_runtime",
@@ -135,6 +143,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
         ):
             self._attr_device_class = SensorDeviceClass.DURATION
             self._attr_native_unit_of_measurement = "s"
+            self._attr_suggested_unit_of_measurement = "min"
+            if key == "total_runtime" or (
+                key == "last_runtime"
+                and runtime.entry.data["profile"] in ("washing_machine", "dishwasher")
+            ):
+                self._attr_suggested_unit_of_measurement = "h"
+            elif key == "last_ventilation_duration":
+                self._attr_suggested_unit_of_measurement = "s"
         elif key in (
             "power",
             "humidity",
@@ -155,9 +171,32 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             }[key]
         if key in ("total_cycles", "total_runtime"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        if self.native_unit_of_measurement is not None:
+            self._attr_suggested_display_precision = 2
+
+    async def async_prepare_to_add_to_hass(self) -> None:
+        # HA initializes suggested units only for new entities. Apply the same
+        # defaults to v0.1.0 registrations, leaving explicit user options alone.
+        if self.device_class == SensorDeviceClass.DURATION:
+            registry = er.async_get(self.hass)
+            entity_id = registry.async_get_entity_id(
+                "sensor", self.platform.platform_name, self.unique_id
+            )
+            existing = registry.async_get(entity_id) if entity_id else None
+            if existing and existing.unit_of_measurement == "s":
+                for domain, options in (
+                    self.get_initial_entity_options() or {}
+                ).items():
+                    if existing.options.get(domain) != options:
+                        registry.async_update_entity_options(
+                            existing.entity_id, domain, options
+                        )
+        await super().async_prepare_to_add_to_hass()
 
     @property
     def available(self) -> bool:
+        if self.key == "drying_estimated_end":
+            return "drying_duration" in self.runtime.entry.options
         if self.key == "status" and "co_alarm" in self.runtime.entry.data:
             alarm = self.runtime.values.get("co_alarm")
             return alarm == 1 or (alarm is not None and self.runtime.available)
@@ -167,6 +206,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
     def extra_state_attributes(self):
         if self.key == "burn_history":
             return {"burns": self.runtime.stats.get("burn_history", [])}
+        if self.key == "detection_reason" and self.runtime.mode == "wood_stove":
+            return {
+                "missing_inputs": self.runtime.missing_stove_inputs,
+                "idle_observed": self.runtime.observed_idle,
+                "tracking_burn": self.runtime.burn_began is not None,
+            }
+        if self.key == "humidity_rate":
+            return {"samples_in_window": len(self.runtime.detector.samples)}
         return None
 
     @property

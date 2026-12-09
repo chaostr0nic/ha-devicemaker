@@ -33,6 +33,21 @@ def stove_status(hass: HomeAssistant, entry: ConfigEntry) -> er.RegistryEntry:
     return registry.async_get(entity_id)
 
 
+async def set_limits(hass: HomeAssistant, entry: ConfigEntry, **values: float) -> None:
+    """Edit the same number entities exposed on the device page."""
+    for key, value in values.items():
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "number", "devicemaker", f"{entry.entry_id}_{key}"
+        )
+        assert entity_id
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": entity_id, "value": value},
+            blocking=True,
+        )
+
+
 async def add_stove(hass: HomeAssistant, source: str) -> ConfigEntry:
     """Configure a stove through the user flow."""
     flow = hass.config_entries.flow

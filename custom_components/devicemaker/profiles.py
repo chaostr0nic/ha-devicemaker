@@ -15,7 +15,9 @@ def inputs(mode: str) -> dict[str, tuple[str, str | None]]:
             "source": ("sensor", "temperature"),
             "season_source": ("sensor", None),
             "outdoor_source": ("sensor", "temperature"),
-            "co_alarm": ("binary_sensor", "carbon_monoxide"),
+            # The user selects the detector's alarm output. Some integrations
+            # expose it as a generic safety or unclassified binary sensor.
+            "co_alarm": ("binary_sensor", None),
         }
     if mode == "shower":
         return {
@@ -36,21 +38,3 @@ def inputs(mode: str) -> dict[str, tuple[str, str | None]]:
     if mode in LAUNDRY:
         bindings["unload_source"] = ("binary_sensor", None)
     return bindings
-
-
-def settings(mode: str) -> tuple[str, ...]:
-    if mode == "wood_stove":
-        return ()
-    if mode == "shower":
-        return (
-            "rise_rate",
-            "trend_seconds",
-            "start_delay",
-            "end_rate",
-            "stop_delay",
-            "dry_margin",
-        )
-    if mode == "washing_machine_binary":
-        return ("finished_hold",)
-    common = ("start_watts", "stop_watts", "start_delay", "stop_delay")
-    return common if mode == "cooktop" else (*common, "finished_hold")

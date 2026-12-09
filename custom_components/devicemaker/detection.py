@@ -55,7 +55,7 @@ class Detector:
         # A sample exactly one window old is still usable. Re-evaluate just
         # after it leaves the window, even if the source sends nothing else.
         trend_expiry = None
-        if self.rate is not None:
+        if self.samples:
             trend_expiry = self.samples[0][0] + self.settings["trend_seconds"] + 1e-6
         return min(
             (

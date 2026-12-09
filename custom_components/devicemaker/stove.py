@@ -35,7 +35,7 @@ class StoveTrend:
             # Interpolate just the segment crossing the window boundary.
             end, second = self.samples[1]
             first += (second - first) * (cutoff - start) / (end - start)
-        self.rate = round((temperature - first) * 3600 / window, 2)
+        self.rate = (temperature - first) * 3600 / window
 
 
 def stove_decision(

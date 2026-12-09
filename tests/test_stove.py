@@ -7,7 +7,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from test_foundation import TEMPERATURE, add_stove, load_core, stove_status
+from test_foundation import TEMPERATURE, add_stove, load_core, set_limits, stove_status
 
 from custom_components.devicemaker.stove import (
     StoveTrend,
@@ -51,21 +51,14 @@ async def test_season_change_and_outdoor_cutoff(tmp_path: Path) -> None:
         "name": "Stove",
         "stove_temperature": "sensor.ceiling",
         "room_sources": ["sensor.room"],
-        "stove_season": {
-            "season_source": season.entity_id,
-            "allowed_seasons": ["winter"],
-            "outdoor_source": weather,
-        },
+        "season_source": season.entity_id,
+        "outdoor_source": weather,
     }
     result = await flow.async_configure(result["flow_id"], data)
-    assert result["errors"] == {"stove_season": "outdoor_pair"}
-    result = await flow.async_configure(
-        result["flow_id"],
-        {**data, "stove_season": {**data["stove_season"], "outdoor_cutoff": 15}},
-    )
     entry = result["result"]
     await hass.async_block_till_done()
     runtime = entry.runtime_data
+    await set_limits(hass, entry, outdoor_cutoff=15)
     reason = er.async_get(hass).async_get_entity_id(
         "sensor", "devicemaker", f"{entry.entry_id}_detection_reason"
     )
@@ -101,12 +94,14 @@ async def test_season_change_and_outdoor_cutoff(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_stove_area_thresholds_and_co_alarm(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "co", [{"device_class": "carbon_monoxide"}, {"device_class": "safety"}, {}]
+)
+async def test_stove_area_thresholds_and_co_alarm(tmp_path: Path, co: dict) -> None:
     hass = await load_core(tmp_path)
     areas = ar.async_get(hass)
     first = areas.async_create("First room")
     second = areas.async_create("Second room")
-    co = {"device_class": "carbon_monoxide"}
     hass.states.async_set("sensor.ceiling", "25", TEMPERATURE)
     hass.states.async_set("sensor.room", "21", TEMPERATURE)
     hass.states.async_set("binary_sensor.alarm", "off", co)
@@ -116,23 +111,19 @@ async def test_stove_area_thresholds_and_co_alarm(tmp_path: Path) -> None:
     fields = [str(key) for key in result["data_schema"].schema]
     assert fields[:4] == ["name", "area_id", "stove_temperature", "room_sources"]
     assert fields[-1] == "co_alarm"
-    assert fields.index("stove_limits") < fields.index("stove_season")
+    assert "stove_limits" not in fields
     assert "max_age" not in fields
     data = {
         "name": "Stove",
         "area_id": first.id,
         "stove_temperature": "sensor.ceiling",
         "room_sources": ["sensor.room"],
-        "stove_limits": {"burn_delta": 3.5},
         "co_alarm": "binary_sensor.alarm",
     }
-    bad = await flow.async_configure(
-        result["flow_id"], {**data, "stove_limits": {"cool_rate": 1}}
-    )
-    assert bad["errors"] == {"stove_limits": "invalid_setting"}
     result = await flow.async_configure(result["flow_id"], data)
     entry = result["result"]
     await hass.async_block_till_done()
+    await set_limits(hass, entry, burn_delta=3.5)
     devices = dr.async_get(hass)
     device = devices.async_get_device_by_identifier(
         ("devicemaker", entry.entry_id), entry.entry_id
@@ -161,24 +152,18 @@ async def test_stove_area_thresholds_and_co_alarm(tmp_path: Path) -> None:
     result = await flow.async_init(
         "devicemaker", context={"source": "reconfigure", "entry_id": entry.entry_id}
     )
-    assert (
-        next(
-            k
-            for k in result["data_schema"].schema["stove_limits"].schema.schema
-            if k == "burn_delta"
-        ).default()
-        == 3.5
-    )
+    assert "burn_delta" not in result["data_schema"].schema
     del data["co_alarm"]
     await flow.async_configure(
         result["flow_id"],
         {
             **data,
             "area_id": second.id,
-            "stove_limits": {"burn_delta": 3.5, "burn_rate": 4, "cool_rate": -3},
         },
     )
     await hass.async_block_till_done()
+    assert entry.options["burn_delta"] == 3.5
+    await set_limits(hass, entry, burn_rate=4, cool_rate=-3)
     assert devices.async_get(device.id).area_id == second.id
     assert "co_alarm" not in entry.data
     assert hass.states.get(status).state == "unavailable"
@@ -199,7 +184,7 @@ def test_windowed_temperature_trend() -> None:
     trend.report(2700, 22)
     assert trend.rate == 0
     trend.report(4500, 23.123)
-    assert trend.rate == 2.25
+    assert trend.rate == pytest.approx(2.246)
 
 
 @pytest.mark.parametrize(
@@ -238,7 +223,6 @@ async def test_stove_reconfigure_and_cycles(
     data = {
         "name": "Stove",
         "stove_temperature": ceiling,
-        "stove_limits": {"off_delta": 4.5},
     }
     bad = await flow.async_configure(
         result["flow_id"], {**data, "room_sources": [ceiling]}
@@ -248,11 +232,13 @@ async def test_stove_reconfigure_and_cycles(
         result["flow_id"], {**data, "room_sources": ["sensor.room_a", "sensor.room_b"]}
     )
     await hass.async_block_till_done()
+    await set_limits(hass, entry, off_delta=4.5)
     assert registry.async_get(status.entity_id).id == status.id
     assert registry.async_get(status.entity_id).device_id == status.device_id
     runtime = entry.runtime_data
     assert runtime.sensor_value("room_temperature") == 22
-    assert hass.states.get(status.entity_id).state == "unknown"
+    assert hass.states.get(status.entity_id).state == "off"
+    assert runtime.sensor_value("burn_history") == "empty"
     origin = dt_util.utcnow().timestamp()
     start = hass.loop.time()
     now = start
@@ -267,19 +253,33 @@ async def test_stove_reconfigure_and_cycles(
 
     await report(1, "26", "off")  # Idle offset 4 °C would not pass the template's 3 °C.
     await report(1201, "30", "active")
+    assert runtime.sensor_value("last_start") is not None
     await report(2401, "28", "cooldown")
     await report(3601, "30", "active")
     await report(4801, "26", "off")
     assert runtime.stats["total_cycles"] == 1
+    assert runtime.sensor_value("burn_history") == "completed"
+    assert runtime.sensor_value("last_end") is not None
     assert runtime.stats["last_runtime"] == pytest.approx(2400, abs=1e-6)
     await report(6001, "30", "active")
     hass.states.async_set("sensor.room_b", "unavailable", TEMPERATURE)
     await hass.async_block_till_done()
-    assert hass.states.get(status.entity_id).state == "unavailable"
-    assert runtime.sensor_value("temperature_rate") is None
+    assert hass.states.get(status.entity_id).state == "active"
+    assert runtime.reason == "holding_stove_state"
+    assert runtime.missing_stove_inputs == ["sensor.room_b"]
+    now += 60
     hass.states.async_set("sensor.room_b", "24", TEMPERATURE)
     await hass.async_block_till_done()
-    assert hass.states.get(status.entity_id).state == "unknown"
+    assert hass.states.get(status.entity_id).state == "active"
+    assert runtime.sensor_value("current_runtime") == pytest.approx(0)
+    hass.states.async_set("sensor.room_b", "unavailable", TEMPERATURE)
+    await hass.async_block_till_done()
+    now += 301
+    runtime.evaluate()
+    assert runtime.sensor_value("status") is None
+    assert runtime.sensor_value("burn_history") == "interrupted"
+    hass.states.async_set("sensor.room_b", "24", TEMPERATURE)
+    await hass.async_block_till_done()
     await report(7201, "30", "unknown")
     await report(8401, "30", "active")
     await hass.config_entries.async_reload(entry.entry_id)
@@ -294,7 +294,7 @@ async def test_stove_reconfigure_and_cycles(
     restarted.states.async_set("sensor.room_b", "24", TEMPERATURE)
     await restarted.config_entries.async_setup(entry.entry_id)
     await restarted.async_block_till_done()
-    assert restarted.states.get(status.entity_id).state == "unknown"
+    assert restarted.states.get(status.entity_id).state == "off"
     restarted.states.async_set(ceiling, "26", TEMPERATURE)
     await restarted.async_block_till_done()
     assert restarted.states.get(status.entity_id).state == "off"

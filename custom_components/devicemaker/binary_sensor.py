@@ -17,10 +17,12 @@ async def async_setup_entry(
     keys = ["active"]
     if entry.runtime_data.mode in LAUNDRY:
         keys.append("needs_unloading")
-    if "drying_watts" in entry.options:
+    if entry.data["profile"] == "dishwasher":
         keys.append("drying_phase")
-    if "window" in entry.data or "fan" in entry.data:
-        keys += ["ventilation_active", "ventilation_required", "ventilated"]
+    if entry.data["profile"] == "shower":
+        keys.append("ventilation_required")
+        if "window" in entry.data or "fan" in entry.data:
+            keys += ["ventilation_active", "ventilated"]
     remove_unused_entities(entry.runtime_data, "binary_sensor", keys)
     async_add_entities(Indicator(entry.runtime_data, key) for key in keys)
 
@@ -30,7 +32,12 @@ class Indicator(DeviceMakerEntity, BinarySensorEntity):
     def available(self) -> bool:
         if self.key == "needs_unloading":
             return True
-        if self.key in ("active", "drying_phase"):
+        if self.key in ("active", "drying_phase", "ventilation_required"):
+            if (
+                self.key == "drying_phase"
+                and "drying_watts" not in self.runtime.entry.options
+            ):
+                return False
             return self.runtime.available
         return self.runtime.ventilation_active is not None
 
@@ -48,6 +55,4 @@ class Indicator(DeviceMakerEntity, BinarySensorEntity):
             return self.runtime.ventilation_active
         if self.key == "ventilated":
             return self.runtime.ventilated
-        if not self.runtime.available or self.runtime.ventilated is None:
-            return None
-        return self.runtime.detector.state == "drying" and not self.runtime.ventilated
+        return "post_shower_baseline" in self.runtime.stats
