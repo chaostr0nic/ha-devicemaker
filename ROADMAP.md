@@ -53,10 +53,10 @@ The user verified setup and reconfiguration in English and German on the local C
 - [ ] Test on HAOS; avoid production deployment until approved.
 - [x] Check the Core 2026.12.0 domain and the HACS default integration list: no built-in `sentio` manifest, but the listed [astrandb/sentio](https://github.com/astrandb/sentio) already uses `custom_components/sentio`.
 - [x] Rename the integration to DeviceMaker (`devicemaker`) and document side-by-side transition for earlier test installations. No matching domain was found in the Core 2026.12.0 components or matching repository name in the HACS default integration list at rename time.
-- [ ] Select a distribution license before publication.
+- [x] Adopt the MIT License and include it in the repository.
 - [x] Document reproducible packaging of a committed integration and manual test installation.
 - [ ] Validate public release packaging after the distribution domain and metadata are settled.
 
 Frontend smoke test (Core 2026.12.0, disposable Docker instance): all seven setup modes created entries through the live config flow API. The frontend listed seven devices and 66 entities with the chosen optional inputs. The English shower setup form rendered the expected inputs; the German cooktop reconfiguration form preserved the configured thresholds and delays. Both languages returned translated selector and entity labels. A synthetic binary laundry cycle reported `finished`, inactive, and exactly one completed cycle.
 
-The stove rules have been supplied; real calibration traces are still pending. Automated tests use synthetic signals. Test installation instructions are in README.md; no HAOS validation or release is claimed. [HACS publication](https://www.hacs.xyz/docs/publish/integration/) also requires public documentation and issue URLs, codeowners and brand assets. The publication destination and license remain owner decisions.
+The stove rules have been supplied; real calibration traces are still pending. Automated tests use synthetic signals. Test installation instructions are in README.md; HAOS validation is still pending.

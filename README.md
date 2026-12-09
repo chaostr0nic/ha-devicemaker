@@ -78,4 +78,4 @@ Activity is inferred, not directly measured. DeviceMaker is not a fire, smoke, C
 
 ## License
 
-A distribution license has not yet been selected.
+DeviceMaker is licensed under the [MIT License](LICENSE).

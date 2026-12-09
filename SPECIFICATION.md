@@ -62,7 +62,7 @@ Test config flow, device registration, unique IDs, multiple instances, reload/un
 
 ## Open decisions
 
-The GitHub repository `chaostr0nic/ha-devicemaker` is the intended HACS custom repository. HACS requires public repository access. Publication timing, licensing, name availability and household calibration remain open.
+DeviceMaker is distributed under the [MIT License](LICENSE). The public GitHub repository `chaostr0nic/ha-devicemaker` is the HACS custom repository. Name availability and household calibration remain open.
 
 DeviceMaker replaces this project's former `sentio` test domain to avoid a collision with [astrandb/sentio](https://github.com/astrandb/sentio). It never claims entries, registry identifiers or stored statistics from that domain. Existing test setups can run side by side during the manual transition described in README.md.
 
