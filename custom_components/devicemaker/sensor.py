@@ -24,6 +24,7 @@ async def async_setup_entry(
 ) -> None:
     """Register one status entity per virtual device."""
     keys = [
+        "added_at",
         "status",
         "detection_reason",
         "current_runtime",
@@ -133,13 +134,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "°C" if key == "temperature_delta" else "°C/h"
             )
         elif key in (
+            "added_at",
             "last_start",
             "last_end",
             "transition_at",
             "drying_estimated_end",
         ):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
-            if key == "transition_at":
+            if key in ("added_at", "transition_at"):
                 self._attr_entity_category = EntityCategory.DIAGNOSTIC
         elif key == "burn_history":
             self._attr_device_class = SensorDeviceClass.ENUM

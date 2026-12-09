@@ -145,6 +145,7 @@
       }
     },
     "sensor": {
+      "added_at": {"name": "Added on"},
       "direct_power": {"name": "Cooktop power"},
       "hood_power": {"name": "Extractor power"},
       "hood_status": {"name": "Extractor status", "state": {"off": "Off", "light": "Light only", "speed_1": "Speed 1", "speed_2": "Speed 2", "speed_3": "Speed 3"}},

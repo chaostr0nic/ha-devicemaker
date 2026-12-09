@@ -76,8 +76,11 @@ def reading(state: State | None, kind: str | None) -> float | None:
 
 
 class DeviceRuntime:
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry, added_at: datetime
+    ) -> None:
         self.hass = hass
+        self.added_at = added_at
         self.entry = entry
         self.mode = entry.data.get("mode", entry.data["profile"])
         self.detector = Detector(self.mode, entry.options)
@@ -759,6 +762,8 @@ class DeviceRuntime:
         self.ventilation_was_off = active is False
 
     def sensor_value(self, key: str) -> Any:
+        if key == "added_at":
+            return self.added_at
         if key == "hood_status":
             return self.hood.level if self.hood is not None else None
         if key == "drying_estimated_end":

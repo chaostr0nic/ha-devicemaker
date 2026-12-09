@@ -145,6 +145,7 @@
       }
     },
     "sensor": {
+      "added_at": {"name": "Hinzugefügt am"},
       "direct_power": {"name": "Kochfeldleistung"},
       "hood_power": {"name": "Haubenleistung"},
       "hood_status": {"name": "Haubenstatus", "state": {"off": "Aus", "light": "Nur Licht", "speed_1": "Stufe 1", "speed_2": "Stufe 2", "speed_3": "Stufe 3"}},

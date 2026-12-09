@@ -14,6 +14,8 @@ Use native config entries, entity selectors, DeviceInfo, state change subscripti
 
 ## Common behavior
 
+Register every virtual service device with manufacturer DeviceMaker, the profile label in the configured Home Assistant language as its model, and the installed integration manifest version. Expose the device registry creation timestamp as an “Added on” diagnostic sensor for new and existing devices; retain the timestamp across reloads, renames and reconfiguration.
+
 After profile selection, setup and reconfiguration for every device begin with name and optional Home Assistant area, followed by its primary source (humidity for showers).
 Setup and reconfiguration select identity, area and inputs only. All device profiles use native Home Assistant sliders with units and setting-specific ranges in the Configuration section. Saved values outside the initial slider range remain visible. Detection enablement and boolean settings appear as switches. Configuration entities expose numeric limits, delays, allowed seasons and drying behavior using the existing persisted option keys. Edits validate related settings atomically and apply without reloading the runtime or discarding cycle statistics. Optional limits can be cleared; a newly selected outdoor source starts with an 18 °C cutoff. Initial shower settings are a 180-second trend window, rise of 2 percentage points/minute sustained for 30 seconds, end slope at or below zero for 60 seconds, and a 3-point drying margin. These are adjustable starting values, not household calibration.
 

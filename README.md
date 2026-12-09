@@ -26,6 +26,8 @@ Requires **Home Assistant Core 2026.12.0 or later**.
 
 ## Understanding readings and tuning detection
 
+**Service info** shows DeviceMaker as the manufacturer, the profile as the model, and the installed integration version. **Diagnostics → Added on** shows when Home Assistant first registered this virtual device. Renaming, reconfiguring or updating it keeps that date.
+
 **PC smart plug:** Select the plug's power sensor when adding the PC. Any positive reading means on; exactly 0 W means off. To disconnect the plug after shutdown, also select its switch and enable **Turn off socket after PC shutdown** under **Configuration** (off by default). A drop from at least 1 W to below 1 W switches the plug off if it is on. Set the threshold below the lowest normal running power. Enabling the option, restarting Home Assistant, switching the plug on at 0 W, or recovering from missing readings does not trigger it. Shut down the PC normally; to boot a PC configured for power-on after AC restore, turn on its plug as usual. Disable any duplicate Home Assistant automation when using this option.
 
 Each device has a status, an active indicator, runtime measurements and a completed-cycle count. Cumulative runtime uses hours; current runtime uses minutes. Last runtime uses hours for washers and dishwashers and minutes for other profiles. If a status surprises you, check **Diagnostics → Detection reason** on the device page.

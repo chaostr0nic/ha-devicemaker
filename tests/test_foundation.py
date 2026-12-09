@@ -10,6 +10,7 @@ import pytest
 from homeassistant import bootstrap, loader
 from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 TEMPERATURE = {"device_class": "temperature", "unit_of_measurement": "°C"}
@@ -129,6 +130,13 @@ async def test_restart_with_missing_source(tmp_path: Path) -> None:
     first.states.async_set(source.entity_id, "22", TEMPERATURE)
     entry = await add_stove(first, source.entity_id)
     before = stove_status(first, entry)
+    device = dr.async_get(first).async_get(before.device_id)
+    assert (device.manufacturer, device.model) == ("DeviceMaker", "Wood stove")
+    added = er.async_get(first).async_get_entity_id(
+        "sensor", "devicemaker", f"{entry.entry_id}_added_at"
+    )
+    added_at = device.created_at.isoformat(timespec="seconds")
+    assert first.states.get(added).state == added_at
     assert first.states.get(before.entity_id).state == "unknown"
     await first.async_stop(force=True)
 
@@ -140,6 +148,7 @@ async def test_restart_with_missing_source(tmp_path: Path) -> None:
         await restarted.config_entries.async_setup(restored.entry_id)
         await restarted.async_block_till_done()
         after = stove_status(restarted, restored)
+        assert restarted.states.get(added).state == added_at
         assert (after.id, after.entity_id, after.device_id) == (
             before.id,
             before.entity_id,
