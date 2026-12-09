@@ -1,29 +1,31 @@
 # DeviceMaker
 
-**Turning sensor data into device awareness.**
+Know when the laundry is finished, whether the bathroom still needs airing, or when the wood stove is cooling down. DeviceMaker reads sensors you already have in Home Assistant and creates a virtual device with its own status, runtime and cycle history. Detection runs locally. Use the resulting entities in dashboards or as triggers for your own notifications.
 
-DeviceMaker is a local Home Assistant custom integration that derives virtual device activity from existing sensor entities. It creates entries in the Home Assistant device registry without requiring dedicated smart appliances, MQTT or cloud services.
+## What can I monitor?
 
-## Device profiles
+| Device | What you need | What Home Assistant can tell you |
+| --- | --- | --- |
+| Washing machine | A power sensor, a binary running signal, or both | When a wash starts and finishes, and whether the load still needs unloading. |
+| Dryer | A power sensor | When the dryer finishes and when clothes are waiting to be unloaded. |
+| Dishwasher | A power sensor | Whether a program is running or finished. Configure drying detection to see a separate drying phase. |
+| Shower | A bathroom humidity sensor | When a shower is in use and whether to keep airing afterwards. A window contact or fan is optional. |
+| Wood stove | A temperature sensor near the stove; room reference sensors are optional | Whether the stove is burning, cooling down or off, and how long observed burns lasted. |
+| Cooktop | A power sensor on the extractor hood | When sustained fan use suggests cooking. Cooking without the extractor cannot be detected. |
 
-| Profile | Input signals |
-| --- | --- |
-| Wood stove | Ceiling temperature and one or more room temperature sensors |
-| Shower | Humidity, optional window contact, extractor fan and temperature |
-| Washing machine | Existing activity entity or power measurement |
-| Dryer | Power measurement |
-| Cooktop | Extractor fan activity inferred from power measurement |
-| Dishwasher | Power measurement |
+## Install and add your first device
 
-## Status
+Requires **Home Assistant Core 2026.12.0 or later**.
 
-All six profiles implement activity detection and expose a status, active indicator, detection switch, timestamps, current and last runtime, completed-cycle count and cumulative completed runtime. The automated tests use synthetic readings, not calibrated household traces. See [the specification](SPECIFICATION.md) and [roadmap](ROADMAP.md).
+1. In HACS, open **Custom repositories**, add `https://github.com/chaostr0nic/ha-devicemaker` and select **Integration**. Download DeviceMaker and restart Home Assistant.
+2. Go to **Settings → Devices & services → Add integration → DeviceMaker**. Choose a profile, give the device a name, and select its sensors. Repeat for each device you want to monitor.
+3. Open the device page to see its status. Under **Configuration**, drag the sliders to adjust thresholds and delays. Use the switches to turn detection or profile-specific options on or off. Use **Reconfigure** if you want to change the source sensors instead.
 
-Cumulative runtime is displayed in hours; current runtime and time since shower in minutes. Last runtime uses hours for washers and dishwashers and minutes otherwise. Display precision is separate from detector calculations.
+**Example: a laundry notification.** Add a washing machine and select the smart plug’s **power** sensor (W). Create an automation that notifies you when the washer’s **Status** changes to `finished`. **Needs unloading** stays on after the finished status clears, so you can also use it for a dashboard reminder. An optional **energy** meter (kWh) tells you how much electricity the cycle used; it does not detect when the machine is running.
 
-### Choosing inputs and settings
+## Understanding readings and tuning detection
 
-In setup, choose a name, area and source entities. Then open **Settings → Devices & services → Devices → your device → Configuration** to adjust detection thresholds, delays and optional features. Existing devices use their saved values. Changes apply immediately without reloading the device; **Reconfigure** changes sensor bindings.
+Each device has a status, an active indicator, runtime measurements and a completed-cycle count. Cumulative runtime uses hours; current runtime uses minutes. Last runtime uses hours for washers and dishwashers and minutes for other profiles. If a status surprises you, check **Diagnostics → Detection reason** on the device page.
 
 Optional numbers can be unset. Entering the first light-range bound initializes the other bound to the same value. Setting a drying-phase limit or estimate fills any missing drying ceiling from stop power and confirmation time with 60 seconds. Use the corresponding clear button to return to unconfigured behavior.
 
@@ -48,7 +50,7 @@ With room sensors, the stove device page exposes four thresholds: OFF difference
 - **Shower:** select a bathroom hygrometer. The initial settings use a 3-minute window, a rise of 2 percentage points/minute for 30 seconds, and a flat or falling trend for 60 seconds to confirm the end. Drying ends within 3 percentage points of the idle baseline. Adjust the window to the sensor's reporting interval. **Ventilation required** turns on after a detected shower if humidity is still above that margin. It clears when humidity returns within the margin, even without a window or fan sensor. Opening a window does not dismiss it. To track actual ventilation separately, select a window contact, an extractor fan or both. An open window or a running fan counts as ventilation; neither ends the shower.
 - **Source freshness:** use a maximum age only if the primary sensor reports periodically. The integration stops detection on a missing or expired required reading rather than completing a cycle. Interrupted cycles are not counted after a restart.
 
-## Test installation
+## Manual installation and migration
 
 Install DeviceMaker manually on a **Home Assistant Core 2026.12.0 test instance**. You need access to its configuration files and suitable source entities for the chosen profile. No HACS, Python package installation, or `configuration.yaml` changes are required.
 
@@ -58,7 +60,7 @@ Install DeviceMaker manually on a **Home Assistant Core 2026.12.0 test instance*
 2. Open the Home Assistant configuration directory: the folder that contains `configuration.yaml`. On Home Assistant OS, you can open the `config` share from your computer using the [Samba share app](https://github.com/home-assistant/addons/tree/master/samba). For Home Assistant Container, open the host directory mounted at `/config`.
 3. Create a `custom_components` folder there if it does not exist. From the downloaded repository's `custom_components` folder, copy the **entire `devicemaker` folder**, including `translations`, into the instance's `custom_components` folder. Check that `custom_components/devicemaker/manifest.json` exists relative to `configuration.yaml`; there should be no extra repository or `devicemaker` folder in that path.
 4. Restart Home Assistant from **Settings → System → power menu → Restart Home Assistant**. Reloading YAML does not load a newly installed integration.
-5. After the restart, go to **Settings → Devices & services → Add integration**, search for **DeviceMaker**, and select a profile. Name the device, select its inputs and enter any detection settings. Repeat for additional devices.
+5. After the restart, go to **Settings → Devices & services → Add integration**, search for **DeviceMaker**, and select a profile. Name the device and select its inputs. To tune detection, open Configuration on the device page. Repeat for additional devices.
 
 **Verify the installation:** For a configured wood stove, check the displayed room average, temperature difference and ceiling trend against your sensors. For a binary washing machine, start the source at `off`, switch it `on`, then `off`: the status should move through `active` to `finished` (if the hold is positive), and the completed-cycle count should increase once. Use **⋮ → Reconfigure** to change a source without replacing the device.
 

@@ -15,6 +15,7 @@
     "step": {
       "user": {
         "title": "Add a virtual device",
+        "description": "What would you like to monitor? DeviceMaker uses sensors you already have: a smart plug can tell you when the wash is finished, a bathroom hygrometer when to keep airing, and a temperature sensor when your wood stove is cooling down. Choose a device below, then select its sensors. You can use its status in dashboards and automations.",
         "data": {
           "mode": "Device profile"
         }

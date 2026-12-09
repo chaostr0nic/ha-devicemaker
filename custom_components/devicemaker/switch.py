@@ -70,6 +70,8 @@ class TuningSwitch(DeviceMakerEntity, SwitchEntity):
 
 
 class DetectionSwitch(DeviceMakerEntity, SwitchEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+
     @property
     def is_on(self) -> bool:
         return self.runtime.stats["enabled"]

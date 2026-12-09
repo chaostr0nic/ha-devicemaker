@@ -15,6 +15,7 @@
     "step": {
       "user": {
         "title": "Virtuelles Gerät hinzufügen",
+        "description": "Was möchtest du beobachten? DeviceMaker nutzt vorhandene Sensoren: Eine Messsteckdose zeigt, wann die Wäsche fertig ist, ein Hygrometer, ob du das Bad noch lüften solltest, und ein Temperatursensor, wann der Holzofen abkühlt. Wähle unten ein Gerät und im nächsten Schritt seine Sensoren. Den Gerätestatus kannst du in Dashboards und Automationen verwenden.",
         "data": {
           "mode": "Geräteprofil"
         }
