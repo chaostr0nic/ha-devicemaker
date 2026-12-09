@@ -38,8 +38,8 @@ The user verified setup and reconfiguration in English and German on the local C
 - [ ] Calibrate appliance thresholds and finished-state behavior.
 
 ## Phase 5 — Cooktop
-- [ ] Measure extractor standby, light-only, fan speeds and combined modes.
-- [x] Implement fan detection and continuous five-minute confirmation.
+- [x] Record household hood readings (0/4/140/151/155 W; lighting integrated into fan levels).
+- [x] Support direct cooktop metering and independently debounced extractor levels with adjustable two-minute indirect confirmation.
 - [ ] Validate against real usage and document inference limitations.
 
 ## Phase 6 — Statistics and release readiness

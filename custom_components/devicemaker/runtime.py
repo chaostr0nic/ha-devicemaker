@@ -25,6 +25,7 @@ from homeassistant.util.unit_conversion import (
 from .const import DOMAIN
 from .deadline import TransitionDeadline
 from .detection import Detector
+from .hood import LEVELS, LIMITS, Hood
 from .profiles import LAUNDRY, inputs
 from .stove import (
     SEASONS,
@@ -80,6 +81,12 @@ class DeviceRuntime:
         self.entry = entry
         self.mode = entry.data.get("mode", entry.data["profile"])
         self.detector = Detector(self.mode, entry.options)
+        self.hood = (
+            Hood() if self.mode == "cooktop" and "source" in entry.data else None
+        )
+        self.indirect_cooktop = (
+            self.hood is not None and "direct_power" not in entry.data
+        )
         self.room_keys = {
             f"room_{index}": reference
             for index, reference in enumerate(entry.data.get("room_sources", ()))
@@ -158,7 +165,10 @@ class DeviceRuntime:
             state = self.states[source]
             self.evaluate(
                 sample=source
-                in (self.sources.get("source"), self.sources.get("activity_source")),
+                in (
+                    self.sources.get("direct_power", self.sources.get("source")),
+                    self.sources.get("activity_source"),
+                ),
                 reported_at=state.last_reported if state else None,
             )
 
@@ -180,7 +190,10 @@ class DeviceRuntime:
                     return data["entity_id"] in self.sources.values()
                 return (
                     self.mode == "shower" or "max_age" in self.entry.options
-                ) and data["entity_id"] == self.sources.get("source")
+                ) and data["entity_id"] in (
+                    self.sources.get("source"),
+                    self.sources.get("direct_power"),
+                )
 
             self.entry.async_on_unload(
                 self.hass.bus.async_listen(
@@ -244,8 +257,13 @@ class DeviceRuntime:
             return
         self.hass.config_entries.async_update_entry(self.entry, options=options)
         self.detector.settings = self.entry.options
+        if self.hood is not None and changed.intersection(
+            (*LIMITS, "hood_settle", "light_min_watts", "light_max_watts")
+        ):
+            self.hood.candidate = self.hood.due = None
         if changed & {
             "start_delay",
+            "hood_run_delay",
             "stop_delay",
             "start_watts",
             "stop_watts",
@@ -289,7 +307,10 @@ class DeviceRuntime:
                 kind = "weather_temperature"
             self.values[key] = reading(state, kind)
             if (
-                (key in ("source", "outdoor_source") or key in self.room_keys)
+                (
+                    key in ("source", "direct_power", "outdoor_source")
+                    or key in self.room_keys
+                )
                 and state
                 and self.values[key] is not None
                 and "max_age" in self.entry.options
@@ -302,7 +323,19 @@ class DeviceRuntime:
                     delays.append(remaining)
                 else:
                     self.values[key] = None
-        value = self.values.get("source")
+        value = self.values.get(
+            "direct_power" if "direct_power" in self.entry.data else "source"
+        )
+        if self.hood is not None:
+            watts = self.values.get("source")
+            if watts is None or not self.stats["enabled"]:
+                self.hood = Hood()
+            else:
+                self.hood.update(watts, now, self.entry.options)
+                if self.hood.due is not None:
+                    delays.append(self.hood.due - now)
+            if self.indirect_cooktop and self.hood.level is None:
+                value = None
         self.available = bool(self.stats["enabled"]) and value is not None
         if (
             "activity_source" in self.entry.data
@@ -359,6 +392,12 @@ class DeviceRuntime:
                     if self.stats["enabled"]
                     else "detection_disabled"
                 )
+                if (
+                    self.indirect_cooktop
+                    and self.stats["enabled"]
+                    and self.values.get("source") is not None
+                ):
+                    self.reason = "confirming_hood_level"
             if self.burn_began is not None:
                 self._record_burn(now, wall, self.reason)
             self.started = self.energy_start = None
@@ -555,7 +594,16 @@ class DeviceRuntime:
         )
         was_confirming = self.detector.pending == "active"
         activity_on = self.values.get("activity_source") == 1
-        self.detector.update(value, now, sample=sample, activity_on=activity_on)
+        if self.indirect_cooktop:
+            assert self.hood is not None and self.hood.level is not None
+            running = self.hood.level in LEVELS[2:]
+            self.detector.update_from_hood(running, self.hood.fan_since, now)
+            if running and self.hood.fan_since is not None:
+                candidate_since = self.hood.fan_since
+            if not running:
+                self.observed_idle = True
+        else:
+            self.detector.update(value, now, sample=sample, activity_on=activity_on)
         if (
             self.mode == "shower"
             and self.detector.state == "drying"
@@ -579,6 +627,7 @@ class DeviceRuntime:
             self.acknowledge_unload()
         if (
             sample
+            and not self.indirect_cooktop
             and self.detector.state in ("off", "finished")
             and self.detector.idle_input(value, activity_on)
         ):
@@ -601,7 +650,7 @@ class DeviceRuntime:
             and self.observed_idle
         ):
             self.started = candidate_since if self.mode == "cooktop" else now
-            if self.mode != "cooktop":
+            if self.mode != "cooktop" or not was_confirming:
                 self.energy_start = energy
             self.stats["last_start"] = (
                 wall - timedelta(seconds=now - self.started)
@@ -660,6 +709,8 @@ class DeviceRuntime:
         self.ventilation_was_off = active is False
 
     def sensor_value(self, key: str) -> Any:
+        if key == "hood_status":
+            return self.hood.level if self.hood is not None else None
         if key == "drying_estimated_end":
             return self.drying_end
         if key == "transition_at":

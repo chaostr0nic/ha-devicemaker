@@ -76,20 +76,15 @@ class Detector:
             return False
         if self.mode == "shower":
             return self.rate is not None and abs(self.rate) < self.settings["rise_rate"]
-        if (
-            "light_min_watts" in self.settings
-            and self.settings["light_min_watts"]
-            <= value
-            <= self.settings["light_max_watts"]
-        ):
-            return True
         return value <= self.settings.get("stop_watts", 0)
 
-    def _confirm(self, target: str, delay: float, now: float) -> None:
+    def _confirm(
+        self, target: str, delay: float, now: float, since: float | None = None
+    ) -> None:
         if self.pending != target:
             self.pending = target
-            self.since = now
-            self.candidate_due = now + delay
+            self.since = now if since is None else since
+            self.candidate_due = self.since + delay
         if self.candidate_due is not None and now >= self.candidate_due:
             self.state = target
             self.clear_candidate()
@@ -97,7 +92,22 @@ class Detector:
             if target == "finished":
                 self.finished_until = now + self.settings["finished_hold"]
 
-    def update(self, value: float, now: float, *, sample: bool = True, activity_on: bool = False) -> None:
+    def update_from_hood(self, running: bool, since: float | None, now: float) -> None:
+        if running and self.state != "active":
+            self._confirm("active", self.settings["hood_run_delay"], now, since)
+        elif not running and self.state == "active":
+            self._confirm("off", self.settings["stop_delay"], now)
+        else:
+            self.clear_candidate()
+
+    def update(
+        self,
+        value: float,
+        now: float,
+        *,
+        sample: bool = True,
+        activity_on: bool = False,
+    ) -> None:
         if self.mode == "shower":
             self._shower(value, now, sample)
             return
@@ -108,9 +118,6 @@ class Detector:
             start = False
         if self.state != "active" and start:
             delay = self.settings.get("start_delay", 0)
-            if self.mode == "cooktop":
-                # The fan must run for strictly more than the configured duration.
-                delay += 0.000001
             self._confirm("active", delay, now)
         elif self.state == "active" and stop:
             target = "finished" if profile_for(self.mode) in APPLIANCES else "off"

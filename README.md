@@ -11,7 +11,7 @@ Know when the laundry is finished, whether the bathroom still needs airing, or w
 | Dishwasher | A power sensor | Whether a program is running or finished. Configure drying detection to see a separate drying phase. |
 | Shower | A bathroom humidity sensor | When a shower is in use and whether to keep airing afterwards. A window contact or fan is optional. |
 | Wood stove | A temperature sensor near the stove; room reference sensors are optional | Whether the stove is burning, cooling down or off, and how long observed burns lasted. |
-| Cooktop | A power sensor on the extractor hood | When sustained fan use suggests cooking. Cooking without the extractor cannot be detected. |
+| Cooktop | A cooktop power meter, an extractor smart plug, or both | Direct cooking activity or an estimate from sustained fan use, plus the hood level when measured. |
 
 ## Install and add your first device
 
@@ -46,9 +46,26 @@ With room sensors, the stove device page exposes four thresholds: OFF difference
 - **Washer:** select a power sensor, an on/off activity sensor, or both on the same device. With both, either input can start a wash; completion requires both the activity sensor to be off and power to stay at or below the stop threshold for the full stop delay. Defaults: start at 10 W, stop at 5 W after 120 seconds. Binary-only operation follows the activity sensor directly. For a completion notification, trigger on `active` → `finished` and keep the finished hold positive (default 300 seconds).
 - **Dishwasher:** select the smart plug's power sensor. The initial start threshold is 10 W for 30 seconds. New devices wait for drying by default: the program remains active (status `drying` if the drying phase is detected) until power has remained at or below 1 W for 600 seconds. A reported 2 W pulse resets the quiet time. Adjust this interval to exceed pauses during the program. For passive drying after door opening, turn off **Wait for drying to finish** to use the normal stop delay (default 120 seconds) instead. Trigger notifications on entering `finished` from either active phase; the default finished hold is 5 minutes. Existing entries keep their configured stop behavior until drying detection is enabled.
 - **Power-based appliances:** measure standby and active consumption. Enter a start threshold above the stop threshold, both in watts. Set the start delay to reject spikes and the stop delay longer than the low-power pauses you want to tolerate. An optional cumulative energy meter provides last-cycle energy in kWh. A missing or reset meter does not terminate activity.
-- **Cooktop:** measure extractor standby, lighting alone, each fan speed and light plus fan. If necessary, enter both bounds of the light-only range. Fan operation must continue for more than five minutes by default. Overlapping light-only and fan readings cannot distinguish cooking; neither can this profile detect cooking without the extractor or distinguish after-run.
 - **Shower:** select a bathroom hygrometer. The initial settings use a 3-minute window, a rise of 2 percentage points/minute for 30 seconds, and a flat or falling trend for 60 seconds to confirm the end. Drying ends within 3 percentage points of the idle baseline. Adjust the window to the sensor's reporting interval. **Ventilation required** turns on after a detected shower if humidity is still above that margin. It clears when humidity returns within the margin, even without a window or fan sensor. Opening a window does not dismiss it. To track actual ventilation separately, select a window contact, an extractor fan or both. An open window or a running fan counts as ventilation; neither ends the shower.
 - **Source freshness:** use a maximum age only if the primary sensor reports periodically. The integration stops detection on a missing or expired required reading rather than completing a cycle. Interrupted cycles are not counted after a restart.
+
+### Cooktop and extractor setup (0.4.0)
+
+Select **Cooktop power – direct measurement** if you meter the hob itself. Select **Extractor power – indirect detection** if you meter the hood. You can select both: the direct meter then determines whether the cooktop is active, and the hood reports its own level independently. A missing direct reading makes the cooktop unavailable; a running fan does not override it.
+
+With just an extractor smart plug, use **Configuration** on the device page to match the power boundaries to your hood. These defaults distinguish the following example readings:
+
+| Extractor status | Lower boundary | Example reading |
+| --- | ---: | ---: |
+| Off | 0 W | 0 W |
+| Light only | 2 W | 4 W |
+| Speed 1 | 70 W | 140 W |
+| Speed 2 | 146 W | 151 W |
+| Speed 3 | 153 W | 155 W |
+
+A new level must hold for 5 seconds by default to filter out switching spikes. Fan speeds 1–3 count toward the adjustable 120-second start delay; light alone does not. For example, 80 seconds at speed 1 followed by 40 seconds at speed 2 confirms cooking. Without a direct meter, cooking with the fan off is not detected, and fan after-run can extend the inferred runtime.
+
+**Upgrading:** Your existing cooktop smart plug remains an extractor input. Custom fan thresholds, light-only bands and start delays are retained; the former default delay of 300 seconds becomes 120 seconds.
 
 ## Manual installation and migration
 

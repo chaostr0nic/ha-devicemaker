@@ -15,6 +15,12 @@ from .tuning import initial_options, number_keys, updated_limits
 # Unit, minimum, maximum and input increment. Retain the range of saved
 # values from the original unrestricted setup form.
 RANGES = {
+    "hood_light_watts": ("W", 0.1, 150, 0.1),
+    "hood_speed_1": ("W", 1, 400, 0.5),
+    "hood_speed_2": ("W", 1, 400, 0.5),
+    "hood_speed_3": ("W", 1, 400, 0.5),
+    "hood_settle": ("s", 0, 60, 1),
+    "hood_run_delay": ("s", 0, 600, 1),
     "start_watts": ("W", 0.5, 250, 0.5),
     "stop_watts": ("W", 0, 100, 0.5),
     "drying_watts": ("W", 0, 100, 0.5),

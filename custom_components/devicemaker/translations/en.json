@@ -32,6 +32,8 @@
           "stove_temperature": "Temperature sensor",
           "room_sources": "Room temperature sensors (optional)",
           "name": "Name",
+          "direct_power": "Cooktop power – direct measurement",
+          "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
@@ -48,7 +50,9 @@
           "unload_source": "Only acknowledges the unloading reminder, e.g. a door opening or motion after completion. Does not start a cycle.",
           "stove_temperature": "Temperature near the stove, for example at the ceiling. Readings provide the 20-minute trend.",
           "room_sources": "Optional sensors away from the stove. Their average provides a reference; without them detection uses the temperature trend.",
-          "source": "Instantaneous power in watts used to detect operation. For cooktops select extractor power.",
+          "direct_power": "Optional with an extractor. When selected, only this meter determines cooktop activity, even during fan after-run.",
+          "hood_power": "Use alone or alongside a cooktop meter. Shows the hood level; without a cooktop meter, two continuous minutes of fan operation indicate cooking (adjustable).",
+          "source": "Instantaneous power in watts used to detect operation.",
           "energy": "Optional cumulative meter in Wh or kWh. The difference between start and end gives energy per cycle; it does not start detection.",
           "window": "Optional: an open window means ventilation. It does not end a shower.",
           "humidity_source": "Bathroom relative humidity in %. A sustained rise starts shower detection.",
@@ -68,6 +72,8 @@
           "stove_temperature": "Temperature sensor",
           "room_sources": "Room temperature sensors (optional)",
           "name": "Name",
+          "direct_power": "Cooktop power – direct measurement",
+          "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
@@ -84,7 +90,9 @@
           "unload_source": "Only acknowledges the unloading reminder, e.g. a door opening or motion after completion. Does not start a cycle.",
           "stove_temperature": "Temperature near the stove, for example at the ceiling. Readings provide the 20-minute trend.",
           "room_sources": "Optional sensors away from the stove. Their average provides a reference; without them detection uses the temperature trend.",
-          "source": "Instantaneous power in watts used to detect operation. For cooktops select extractor power.",
+          "direct_power": "Optional with an extractor. When selected, only this meter determines cooktop activity, even during fan after-run.",
+          "hood_power": "Use alone or alongside a cooktop meter. Shows the hood level; without a cooktop meter, two continuous minutes of fan operation indicate cooking (adjustable).",
+          "source": "Instantaneous power in watts used to detect operation.",
           "energy": "Optional cumulative meter in Wh or kWh. The difference between start and end gives energy per cycle; it does not start detection.",
           "window": "Optional: an open window means ventilation. It does not end a shower.",
           "humidity_source": "Bathroom relative humidity in %. A sustained rise starts shower detection.",
@@ -96,6 +104,8 @@
       }
     },
     "error": {
+      "cooktop_source_required": "Select cooktop power, extractor power, or both.",
+      "duplicate_power": "Select different power sensors.",
       "washer_input_required": "Select a power sensor, an activity sensor, or both.",
       "invalid_area": "Select an existing area.",
       "invalid_room_sources": "Select distinct room temperature sensors, excluding the primary sensor and DeviceMaker entities.",
@@ -132,6 +142,9 @@
       }
     },
     "sensor": {
+      "direct_power": {"name": "Cooktop power"},
+      "hood_power": {"name": "Extractor power"},
+      "hood_status": {"name": "Extractor status", "state": {"off": "Off", "light": "Light only", "speed_1": "Speed 1", "speed_2": "Speed 2", "speed_3": "Speed 3"}},
       "transition_at": {"name": "Status confirmation due"},
       "drying_estimated_end": {"name": "Estimated drying end"},
       "baseline_humidity": {"name": "Idle humidity baseline"},
@@ -158,6 +171,7 @@
           "temperature_falling": "Ceiling temperature is falling below the cooling rate",
           "above_burn_difference": "Ceiling-to-room difference exceeds the burning threshold",
           "cooldown_range": "Temperature difference and trend are in the cooldown range",
+          "confirming_hood_level": "Waiting for a stable extractor level",
           "confirming_start": "Waiting for the start condition to hold",
           "confirming_stop": "Waiting for the end condition to hold",
           "drying_quiet_time": "Waiting for uninterrupted standby after drying",
@@ -298,6 +312,12 @@
       "baseline_seconds": {
         "name": "Idle humidity baseline adaptation time"
       },
+      "hood_light_watts": {"name": "Extractor: light from"},
+      "hood_speed_1": {"name": "Extractor: speed 1 from"},
+      "hood_speed_2": {"name": "Extractor: speed 2 from"},
+      "hood_speed_3": {"name": "Extractor: speed 3 from"},
+      "hood_settle": {"name": "Extractor level confirmation time"},
+      "hood_run_delay": {"name": "Fan runtime before cooktop is active"},
       "start_watts": {
         "name": "Start threshold"
       },
@@ -337,6 +357,7 @@
     "invalid_setting": {
       "message": "Enter a valid finite value."
     },
+    "hood_order": {"message": "Power boundaries must increase from light through speed 3."},
     "threshold_order": {
       "message": "Start power must exceed stop power."
     },

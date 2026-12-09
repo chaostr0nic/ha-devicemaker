@@ -13,6 +13,91 @@ from homeassistant.util import dt as dt_util
 from test_foundation import load_core, set_limits
 
 from custom_components.devicemaker.detection import Detector
+from custom_components.devicemaker.hood import Hood
+from custom_components.devicemaker.tuning import initial_options
+
+
+def test_hood_levels_and_continuous_confirmation() -> None:
+    options = initial_options(
+        {"profile": "cooktop", "source": "sensor.extractor"}, None
+    )
+    hood = Hood()
+    detector = Detector("cooktop", options)
+    for now, watts, level, cooking in [
+        (0, 0, None, "off"),
+        (5, 0, "off", "off"),
+        (10, 4, "off", "off"),
+        (15, 4, "light", "off"),
+        (20, 140, "light", "off"),
+        (25, 140, "speed_1", "off"),
+        (100, 175, "speed_1", "off"),
+        (102, 151, "speed_1", "off"),
+        (107, 151, "speed_2", "off"),
+        (139, 151, "speed_2", "off"),
+        (140, 151, "speed_2", "active"),
+        (150, 155, "speed_2", "active"),
+        (155, 155, "speed_3", "active"),
+        (160, 4, "speed_3", "active"),
+        (165, 4, "light", "active"),
+        (175, 4, "light", "off"),
+    ]:
+        hood.update(watts, now, options)
+        assert hood.level == level
+        if level is not None:
+            detector.update_from_hood(level.startswith("speed_"), hood.fan_since, now)
+        assert detector.state == cooking
+
+
+@pytest.mark.asyncio
+async def test_cooktop_source_priority(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hass = await load_core(tmp_path)
+    attrs = {"device_class": "power", "unit_of_measurement": "W"}
+    hass.states.async_set("sensor.extractor", "4", attrs)
+    hass.states.async_set("sensor.hob", "0", attrs)
+    flow = hass.config_entries.flow
+    result = await flow.async_init("devicemaker", context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {"mode": "cooktop"})
+    result = await flow.async_configure(result["flow_id"], {"name": "Hob"})
+    assert result["errors"] == {"hood_power": "cooktop_source_required"}
+    data = {"name": "Hob", "hood_power": "sensor.extractor"}
+    result = await flow.async_configure(result["flow_id"], data)
+    entry = result["result"]
+    await hass.async_block_till_done()
+    await set_limits(hass, entry, hood_settle=0)
+    runtime = entry.runtime_data
+    assert runtime.sensor_value("hood_status") == "light"
+    now = hass.loop.time()
+    monkeypatch.setattr(hass.loop, "time", lambda: now)
+    hass.states.async_set("sensor.extractor", "140", attrs)
+    await hass.async_block_till_done()
+    now += 80
+    hass.states.async_set("sensor.extractor", "151", attrs)
+    await hass.async_block_till_done()
+    assert runtime.sensor_value("status") == "off"
+    now += 40
+    runtime.evaluate()
+    assert runtime.sensor_value("status") == "active"
+    result = await flow.async_init(
+        "devicemaker", context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    await flow.async_configure(
+        result["flow_id"], {**data, "direct_power": "sensor.hob"}
+    )
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    assert runtime.sensor_value("hood_status") == "speed_2"
+    assert runtime.sensor_value("status") == "off"
+    hass.states.async_set("sensor.hob", "1000", attrs)
+    await hass.async_block_till_done()
+    assert runtime.sensor_value("status") == "active"
+    hass.states.async_set("sensor.hob", "unavailable", attrs)
+    await hass.async_block_till_done()
+    assert not runtime.available
+    assert runtime.sensor_value("hood_status") == "speed_2"
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_stop(force=True)
 
 
 @pytest.mark.parametrize("mode", ["dryer", "dishwasher", "washing_machine", "cooktop"])
@@ -178,7 +263,9 @@ async def test_power_profile_flow(
     result = await flow.async_configure(result["flow_id"], {"mode": mode})
     data = {
         "name": "Power device",
-        "washer_power" if mode == "washing_machine" else "source": "sensor.power",
+        {"washing_machine": "washer_power", "cooktop": "direct_power"}.get(
+            mode, "source"
+        ): "sensor.power",
     }
     result = await flow.async_configure(result["flow_id"], data)
     entry = result["result"]
@@ -189,7 +276,7 @@ async def test_power_profile_flow(
         await set_limits(hass, entry, start_watts=5)
     assert entry.options["start_watts"] == 60
     if mode == "cooktop":
-        await set_limits(hass, entry, light_min_watts=95, light_max_watts=105)
+        await set_limits(hass, entry, start_delay=3)
     else:
         await set_limits(hass, entry, start_delay=0, finished_hold=20)
     if mode == "dishwasher":
@@ -208,17 +295,14 @@ async def test_power_profile_flow(
     if mode == "cooktop":
         now = hass.loop.time()
         monkeypatch.setattr(hass.loop, "time", lambda: now)
-        hass.states.async_set("sensor.power", "0.1", attrs)
-        await hass.async_block_till_done()
-        assert runtime.detector.state == "off"
     hass.states.async_set("sensor.power", "0.08", attrs)
     await hass.async_block_till_done()
     if mode == "cooktop":
         assert runtime.transition_at is not None
-        now += 300
+        now += 2
         await asyncio.sleep(0)
         assert runtime.detector.state == "off"
-        now += 0.001
+        now += 1
         await asyncio.sleep(0)
         await asyncio.sleep(0)
     assert runtime.detector.state == "active"
@@ -448,7 +532,7 @@ async def test_stale_input_cancels_pending_start(
     hass = await load_core(tmp_path)
     source = "sensor.fan"
     attrs = {"device_class": "power", "unit_of_measurement": "W"}
-    hass.states.async_set(source, "80", attrs)
+    hass.states.async_set(source, "0", attrs)
     flow = hass.config_entries.flow
     result = await flow.async_init("devicemaker", context={"source": "user"})
     result = await flow.async_configure(result["flow_id"], {"mode": "cooktop"})
@@ -456,7 +540,7 @@ async def test_stale_input_cancels_pending_start(
         result["flow_id"],
         {
             "name": "Cooktop",
-            "source": source,
+            "direct_power": source,
         },
     )
     entry = result["result"]
@@ -470,6 +554,8 @@ async def test_stale_input_cancels_pending_start(
         stop_delay=0,
         max_age=5,
     )
+    hass.states.async_set(source, "80", attrs)
+    await hass.async_block_till_done()
     assert entry.runtime_data.detector.pending == "active"
     later = hass.loop.time() + 40
     wall = dt_util.utcnow() + timedelta(seconds=40)

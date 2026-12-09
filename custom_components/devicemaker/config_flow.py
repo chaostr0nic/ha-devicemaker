@@ -92,6 +92,8 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
         washer = self._mode == "washing_machine"
 
         def field_name(key: str) -> str:
+            if self._mode == "cooktop" and key == "source":
+                return "hood_power"
             if self._mode == "shower" and key == "source":
                 return "humidity_source"
             if washer and key == "source":
@@ -108,7 +110,11 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             if device_class:
                 selector["device_class"] = device_class
-            field = vol.Required if key == "source" and not washer else vol.Optional
+            field = (
+                vol.Required
+                if key == "source" and not washer and self._mode != "cooktop"
+                else vol.Optional
+            )
             schema[field(field_name(key))] = EntitySelector(selector)
         if self._mode == "wood_stove":
             schema[vol.Optional("room_sources")] = EntitySelector(
@@ -217,6 +223,11 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors["room_sources"] = "invalid_room_sources"
                 else:
                     data["room_sources"] = refs
+            if self._mode == "cooktop":
+                if not errors and not ("source" in data or "direct_power" in data):
+                    errors["hood_power"] = "cooktop_source_required"
+                elif "source" in data and data["source"] == data.get("direct_power"):
+                    errors["direct_power"] = "duplicate_power"
             if washer and "source" not in data:
                 if "activity_source" in data:
                     data["mode"] = "washing_machine_binary"

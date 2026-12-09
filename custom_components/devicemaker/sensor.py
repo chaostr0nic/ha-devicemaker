@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import DeviceMakerEntity, remove_unused_entities
+from .hood import LEVELS
 from .profiles import APPLIANCES
 from .runtime import DeviceRuntime
 
@@ -56,6 +57,11 @@ async def async_setup_entry(
         ]
         if entry.data.get("room_sources"):
             keys.extend(("room_temperature", "temperature_delta"))
+    elif entry.data["profile"] == "cooktop":
+        if "source" in entry.data:
+            keys.extend(("power", "hood_status"))
+        if "direct_power" in entry.data:
+            keys.append("direct_power")
     elif entry.data["mode"] != "washing_machine_binary":
         keys.append("power")
     if entry.data["profile"] != "wood_stove":
@@ -81,6 +87,9 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 self._attr_options.append("cooldown")
                 if "co_alarm" in runtime.entry.data:
                     self._attr_options.append("co_alarm")
+        elif key == "hood_status":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = list(LEVELS)
         elif key == "detection_reason":
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
             self._attr_device_class = SensorDeviceClass.ENUM
@@ -104,6 +113,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "above_burn_difference",
                 "cooldown_range",
                 "confirming_start",
+                "confirming_hood_level",
                 "confirming_stop",
                 "drying_quiet_time",
                 "finished_hold",
@@ -153,6 +163,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 self._attr_suggested_unit_of_measurement = "s"
         elif key in (
             "power",
+            "direct_power",
             "humidity",
             "temperature",
             "last_energy",
@@ -162,6 +173,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
         ):
             self._attr_device_class, self._attr_native_unit_of_measurement = {
                 "power": (SensorDeviceClass.POWER, "W"),
+                "direct_power": (SensorDeviceClass.POWER, "W"),
                 "humidity": (SensorDeviceClass.HUMIDITY, "%"),
                 "temperature": (SensorDeviceClass.TEMPERATURE, "°C"),
                 "last_energy": (SensorDeviceClass.ENERGY, "kWh"),
@@ -169,6 +181,8 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "baseline_humidity": (SensorDeviceClass.HUMIDITY, "%"),
                 "humidity_excess": (None, "pp"),
             }[key]
+        if key == "power" and runtime.mode == "cooktop":
+            self._attr_translation_key = "hood_power"
         if key in ("total_cycles", "total_runtime"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         if self.native_unit_of_measurement is not None:
@@ -195,6 +209,11 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
+        if self.key == "hood_status":
+            return (
+                bool(self.runtime.stats["enabled"])
+                and self.runtime.values.get("source") is not None
+            )
         if self.key == "drying_estimated_end":
             return "drying_duration" in self.runtime.entry.options
         if self.key == "status" and "co_alarm" in self.runtime.entry.data:

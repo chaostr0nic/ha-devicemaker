@@ -32,6 +32,8 @@
           "stove_temperature": "Temperatursensor",
           "room_sources": "Raumtemperatursensoren (optional)",
           "name": "Name",
+          "direct_power": "Leistung des Kochfelds – direkte Messung",
+          "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
@@ -48,7 +50,9 @@
           "unload_source": "Quittiert nur die Erinnerung zum Entladen: z. B. Türkontakt oder Bewegung nach Programmende. Kein Signal für den Programmstart.",
           "stove_temperature": "Temperatur nahe dem Ofen, z. B. an der Decke. Aus ihren Messwerten berechnen wir den Trend über 20 Minuten.",
           "room_sources": "Optional: Sensoren abseits des Ofens. Ihr Mittelwert dient als Vergleich; ohne sie zählt der Temperaturtrend.",
-          "source": "Momentaner Stromverbrauch in Watt für die Betriebserkennung; beim Kochfeld die Leistung der Dunstabzugshaube.",
+          "direct_power": "Optional, wenn eine Haube gewählt ist. Die direkte Messung bestimmt den Kochfeldstatus, auch bei Lüfternachlauf.",
+          "hood_power": "Allein oder zusätzlich zum Kochfeldzähler. Zeigt die Haubenstufe; ohne Kochfeldzähler gilt Lüfterbetrieb ab 2 Minuten als Kochen (einstellbar).",
+          "source": "Momentaner Stromverbrauch in Watt für die Betriebserkennung.",
           "energy": "Optional: Fortlaufender Zähler in Wh oder kWh. Die Differenz zwischen Start und Ende ergibt die Energie pro Lauf; sie löst keinen Start aus.",
           "window": "Optional: Offen bedeutet Lüftung. Das Fenster beendet keinen Duschgang.",
           "humidity_source": "Relative Luftfeuchtigkeit im Bad in %. Ihr Anstieg löst die Duscherkennung aus.",
@@ -68,6 +72,8 @@
           "stove_temperature": "Temperatursensor",
           "room_sources": "Raumtemperatursensoren (optional)",
           "name": "Name",
+          "direct_power": "Leistung des Kochfelds – direkte Messung",
+          "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
@@ -84,7 +90,9 @@
           "unload_source": "Quittiert nur die Erinnerung zum Entladen: z. B. Türkontakt oder Bewegung nach Programmende. Kein Signal für den Programmstart.",
           "stove_temperature": "Temperatur nahe dem Ofen, z. B. an der Decke. Aus ihren Messwerten berechnen wir den Trend über 20 Minuten.",
           "room_sources": "Optional: Sensoren abseits des Ofens. Ihr Mittelwert dient als Vergleich; ohne sie zählt der Temperaturtrend.",
-          "source": "Momentaner Stromverbrauch in Watt für die Betriebserkennung; beim Kochfeld die Leistung der Dunstabzugshaube.",
+          "direct_power": "Optional, wenn eine Haube gewählt ist. Die direkte Messung bestimmt den Kochfeldstatus, auch bei Lüfternachlauf.",
+          "hood_power": "Allein oder zusätzlich zum Kochfeldzähler. Zeigt die Haubenstufe; ohne Kochfeldzähler gilt Lüfterbetrieb ab 2 Minuten als Kochen (einstellbar).",
+          "source": "Momentaner Stromverbrauch in Watt für die Betriebserkennung.",
           "energy": "Optional: Fortlaufender Zähler in Wh oder kWh. Die Differenz zwischen Start und Ende ergibt die Energie pro Lauf; sie löst keinen Start aus.",
           "window": "Optional: Offen bedeutet Lüftung. Das Fenster beendet keinen Duschgang.",
           "humidity_source": "Relative Luftfeuchtigkeit im Bad in %. Ihr Anstieg löst die Duscherkennung aus.",
@@ -96,6 +104,8 @@
       }
     },
     "error": {
+      "cooktop_source_required": "Wähle die Leistung des Kochfelds, der Haube oder beide.",
+      "duplicate_power": "Wähle unterschiedliche Leistungssensoren.",
       "washer_input_required": "Wähle einen Leistungssensor, einen Aktivitätssensor oder beide.",
       "invalid_area": "Wähle einen vorhandenen Bereich.",
       "invalid_room_sources": "Wähle unterschiedliche Raumtemperatursensoren, ohne Hauptsensor oder DeviceMaker-Entitäten.",
@@ -132,6 +142,9 @@
       }
     },
     "sensor": {
+      "direct_power": {"name": "Kochfeldleistung"},
+      "hood_power": {"name": "Haubenleistung"},
+      "hood_status": {"name": "Haubenstatus", "state": {"off": "Aus", "light": "Nur Licht", "speed_1": "Stufe 1", "speed_2": "Stufe 2", "speed_3": "Stufe 3"}},
       "transition_at": {"name": "Statusbestätigung fällig"},
       "drying_estimated_end": {"name": "Voraussichtliches Trocknungsende"},
       "baseline_humidity": {"name": "Basisfeuchte im Ruhezustand"},
@@ -158,6 +171,7 @@
           "temperature_falling": "Temperaturtrend liegt unter der Abkühlschwelle",
           "above_burn_difference": "Differenz zwischen Decke und Raum über der Brennschwelle",
           "cooldown_range": "Temperaturdifferenz und Trend im Abkühlbereich",
+          "confirming_hood_level": "Haubenstufe wird bestätigt",
           "confirming_start": "Mindestdauer der Startbedingung noch nicht erreicht",
           "confirming_stop": "Mindestdauer der Stoppbedingung noch nicht erreicht",
           "drying_quiet_time": "Warten auf durchgehenden Standby nach der Trocknung",
@@ -298,6 +312,12 @@
       "baseline_seconds": {
         "name": "Anpassungszeit der Basisfeuchte im Ruhezustand"
       },
+      "hood_light_watts": {"name": "Haube: Licht ab"},
+      "hood_speed_1": {"name": "Haube: Stufe 1 ab"},
+      "hood_speed_2": {"name": "Haube: Stufe 2 ab"},
+      "hood_speed_3": {"name": "Haube: Stufe 3 ab"},
+      "hood_settle": {"name": "Bestätigungszeit der Haubenstufe"},
+      "hood_run_delay": {"name": "Lüfterlaufzeit bis Kochfeld an"},
       "start_watts": {
         "name": "Einschaltschwelle"
       },
@@ -337,6 +357,7 @@
     "invalid_setting": {
       "message": "Gib einen gültigen endlichen Wert ein."
     },
+    "hood_order": {"message": "Die Leistungsgrenzen müssen von Licht bis Stufe 3 ansteigen."},
     "threshold_order": {
       "message": "Die Einschaltschwelle muss über der Ausschaltschwelle liegen."
     },

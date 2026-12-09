@@ -26,6 +26,13 @@ def inputs(mode: str) -> dict[str, tuple[str, str | None]]:
             "fan": ("fan", None),
             "temperature": ("sensor", "temperature"),
         }
+    if mode == "cooktop":
+        # Existing entries use "source" for the extractor smart plug.
+        return {
+            "direct_power": ("sensor", "power"),
+            "source": ("sensor", "power"),
+            "energy": ("sensor", "energy"),
+        }
     source = (
         ("binary_sensor", None)
         if mode == "washing_machine_binary"

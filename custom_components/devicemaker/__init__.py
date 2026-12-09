@@ -9,6 +9,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .runtime import DeviceRuntime
+from .tuning import initial_options
 
 type DeviceMakerConfigEntry = ConfigEntry[DeviceRuntime]
 
@@ -40,6 +41,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: DeviceMakerConfigEntry) 
             entry_type=dr.DeviceEntryType.SERVICE,
         )
         devices.async_update_device(device.id, area_id=area_id)
+    if entry.data["profile"] == "cooktop" and "hood_run_delay" not in entry.options:
+        hass.config_entries.async_update_entry(
+            entry, options=initial_options(entry.data, entry.options)
+        )
     entry.runtime_data = DeviceRuntime(hass, entry)
     await entry.runtime_data.start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
