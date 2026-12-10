@@ -15,6 +15,7 @@ from .tuning import initial_options, number_keys, updated_limits
 # Unit, minimum, maximum and input increment. Retain the range of saved
 # values from the original unrestricted setup form.
 RANGES = {
+    "eco_final_watts": ("W", 3, 20, 0.5),
     "socket_cutoff": ("W", 0.1, 20, 0.1),
     "hood_light_watts": ("W", 0.1, 150, 0.1),
     "hood_speed_1": ("W", 1, 400, 0.5),
@@ -38,7 +39,6 @@ RANGES = {
     "dry_margin": ("%", 0, 20, 0.1),
     "trend_seconds": ("s", 5, 1800, 5),
     "baseline_seconds": ("s", 5, 3600, 5),
-    "max_age": ("s", 5, 7200, 5),
     "start_delay": ("s", 0, 600, 1),
     "stop_delay": ("s", 0, 1800, 1),
     "finished_hold": ("s", 0, 1800, 5),
@@ -65,6 +65,8 @@ class TuningNumber(DeviceMakerEntity, NumberEntity):
     def __init__(self, runtime: DeviceRuntime, key: str) -> None:
         super().__init__(runtime, key)
         self._default = initial_options(runtime.entry.data, None).get(key)
+        if key in ("drying_watts", "drying_start_delay"):
+            self._default = None  # These defaults are applied only at creation.
         unit, low, high, step = RANGES[key]
         self._attr_icon = {
             "W": "mdi:flash",

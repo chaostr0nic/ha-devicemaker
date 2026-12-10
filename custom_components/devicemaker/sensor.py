@@ -36,6 +36,8 @@ async def async_setup_entry(
     ]
     if "energy" in entry.data:
         keys.append("last_energy")
+        if entry.data["profile"] == "pc":
+            keys.append("energy")
     if entry.data["profile"] == "dishwasher":
         keys.append("drying_estimated_end")
     if entry.data["profile"] == "shower":
@@ -65,7 +67,7 @@ async def async_setup_entry(
             keys.append("direct_power")
     elif entry.data["mode"] != "washing_machine_binary":
         keys.append("power")
-    if entry.data["profile"] not in ("wood_stove", "pc"):
+    if entry.data["profile"] not in ("wood_stove", "pc", "cooktop"):
         keys.append("transition_at")
     remove_unused_entities(entry.runtime_data, "sensor", keys)
     async_add_entities(ActivitySensor(entry.runtime_data, key) for key in keys)
@@ -80,6 +82,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             if runtime.entry.data["profile"] in APPLIANCES:
                 self._attr_options.append("finished")
                 if runtime.mode == "dishwasher":
+                    self._attr_translation_key = "dishwasher_status"
                     self._attr_options.append("drying")
             elif runtime.mode == "shower":
                 self._attr_options.append("drying")
@@ -117,6 +120,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "confirming_hood_level",
                 "confirming_stop",
                 "drying_quiet_time",
+                "waiting_for_final_pulse",
                 "finished_hold",
                 "waiting_for_baseline",
                 "shower_confirmed",
@@ -169,6 +173,7 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             "humidity",
             "temperature",
             "last_energy",
+            "energy",
             "humidity_rate",
             "baseline_humidity",
             "humidity_excess",
@@ -179,13 +184,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
                 "humidity": (SensorDeviceClass.HUMIDITY, "%"),
                 "temperature": (SensorDeviceClass.TEMPERATURE, "°C"),
                 "last_energy": (SensorDeviceClass.ENERGY, "kWh"),
+                "energy": (SensorDeviceClass.ENERGY, "kWh"),
                 "humidity_rate": (None, "%/min"),
                 "baseline_humidity": (SensorDeviceClass.HUMIDITY, "%"),
                 "humidity_excess": (None, "%"),
             }[key]
         if key == "power" and runtime.mode == "cooktop":
             self._attr_translation_key = "hood_power"
-        if key in ("total_cycles", "total_runtime"):
+        if key in ("energy", "total_cycles", "total_runtime"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         if self.native_unit_of_measurement is not None:
             self._attr_suggested_display_precision = 2
@@ -211,6 +217,8 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
+        if self.key == "energy":
+            return self.runtime.values.get("energy") is not None
         if self.key == "hood_status":
             return (
                 bool(self.runtime.stats["enabled"])

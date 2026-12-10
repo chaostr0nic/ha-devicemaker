@@ -36,6 +36,7 @@ class Indicator(DeviceMakerEntity, BinarySensorEntity):
             if (
                 self.key == "drying_phase"
                 and "drying_watts" not in self.runtime.entry.options
+                and not self.runtime.entry.options.get("eco_pattern")
             ):
                 return False
             return self.runtime.available

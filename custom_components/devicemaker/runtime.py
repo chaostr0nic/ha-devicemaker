@@ -196,16 +196,13 @@ class DeviceRuntime:
                 )
             )
 
+        if self.sources and self.mode in ("wood_stove", "shower"):
+
             @callback
             def primary_report(data: dict[str, Any]) -> bool:
                 if self.mode == "wood_stove":
                     return data["entity_id"] in self.sources.values()
-                return (
-                    self.mode == "shower" or "max_age" in self.entry.options
-                ) and data["entity_id"] in (
-                    self.sources.get("source"),
-                    self.sources.get("direct_power"),
-                )
+                return data["entity_id"] == self.sources.get("source")
 
             self.entry.async_on_unload(
                 self.hass.bus.async_listen(
@@ -244,12 +241,6 @@ class DeviceRuntime:
             socket is None
             or reading(socket, None) != 1
             or socket.last_changed > old.last_reported
-        ):
-            return
-        max_age = self.entry.options.get("max_age")
-        if (
-            max_age is not None
-            and (new.last_reported - old.last_reported).total_seconds() >= max_age
         ):
             return
 
@@ -322,6 +313,8 @@ class DeviceRuntime:
             "stop_watts",
             "drying_delay",
             "wait_for_drying",
+            "eco_pattern",
+            "eco_final_watts",
             "light_min_watts",
             "light_max_watts",
             "trend_seconds",
@@ -329,10 +322,19 @@ class DeviceRuntime:
             "end_rate",
         }:
             self.detector.clear_candidate()
-        if changed & {"drying_watts", "drying_start_delay"}:
+        if "eco_pattern" in changed:
+            self.detector.reset_eco()
+        if changed & {
+            "drying_watts",
+            "drying_start_delay",
+            "wait_for_drying",
+            "eco_pattern",
+        }:
             self.detector.drying = False
             self.detector.drying_start_due = None
             self.drying_end = None
+        if changed & {"eco_final_watts", "wait_for_drying"}:
+            self.detector.eco_final_pulse = False
         if "drying_duration" in changed:
             self.drying_end = None
         if "finished_hold" in changed and self.detector.finished_until is not None:
@@ -359,23 +361,6 @@ class DeviceRuntime:
             if key == "outdoor_source" and source.startswith("weather."):
                 kind = "weather_temperature"
             self.values[key] = reading(state, kind)
-            if (
-                (
-                    key in ("source", "direct_power", "outdoor_source")
-                    or key in self.room_keys
-                )
-                and state
-                and self.values[key] is not None
-                and "max_age" in self.entry.options
-            ):
-                remaining = (
-                    self.entry.options["max_age"]
-                    - (wall - state.last_reported).total_seconds()
-                )
-                if remaining > 0:
-                    delays.append(remaining)
-                else:
-                    self.values[key] = None
         value = self.values.get(
             "direct_power" if "direct_power" in self.entry.data else "source"
         )

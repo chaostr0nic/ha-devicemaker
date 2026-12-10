@@ -151,6 +151,52 @@ def test_shower_humidity_and_drying() -> None:
     assert detector.state == "off"
 
 
+@pytest.mark.parametrize("wait_for_drying", [True, False])
+def test_dishwasher_eco_heating_groups_and_final_pulse(wait_for_drying: bool) -> None:
+    settings = initial_options({"profile": "dishwasher"}, None)
+    detector = Detector(
+        "dishwasher",
+        {**settings, "wait_for_drying": wait_for_drying},
+    )
+    for now, watts in [
+        (0, 36),
+        (30, 36),
+        (90, 1900),
+        (150, 0),
+        (210, 1900),
+        (1200, 36),
+        (4700, 0),
+        (5200, 36),
+        (5400, 1900),
+        (5600, 36),
+        (5700, 1900),
+        (6000, 0),
+    ]:
+        detector.update(watts, now)
+        if now >= 30:
+            assert detector.state == "active" and not detector.drying
+    detector.update(0, 6300, sample=False)
+    if not wait_for_drying:
+        assert detector.state == "finished" and not detector.drying
+        return
+    for now, watts in [
+        (6720, 15),
+        (6750, 0),
+        (7200, 2),
+        (7250, 0),
+        (8700, 0),
+        (9000, 17),
+    ]:
+        detector.update(watts, now)
+        assert detector.drying and detector.candidate_due is None
+    detector.update(0, 9005)
+    assert detector.candidate_due == 9125
+    detector.update(0, 9125, sample=False)
+    assert detector.state == "finished" and not detector.drying
+    detector.update(17, 9130)
+    assert detector.state == "finished"
+
+
 def test_dishwasher_drying_marker_and_finish_deadline_are_independent() -> None:
     detector = Detector(
         "dishwasher",
@@ -271,6 +317,18 @@ async def test_power_profile_flow(
     entry = result["result"]
     await hass.async_block_till_done()
     runtime = entry.runtime_data
+    if mode == "dishwasher":
+        assert entry.options["eco_pattern"]
+        assert entry.options["wait_for_drying"]
+        assert entry.options["drying_watts"] == 3
+        assert entry.options["drying_start_delay"] == 300
+        eco_switch = er.async_get(hass).async_get_entity_id(
+            "switch", "devicemaker", f"{entry.entry_id}_eco_pattern"
+        )
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": eco_switch}, blocking=True
+        )
+        await set_limits(hass, entry, start_watts=60, drying_watts=20)
     await set_limits(hass, entry, start_watts=60, stop_watts=10, stop_delay=0)
     with pytest.raises(ServiceValidationError):
         await set_limits(hass, entry, start_watts=5)
@@ -530,21 +588,21 @@ async def test_energy_and_enable_survive_restart(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_stale_input_cancels_pending_start(
+async def test_saved_reading_age_no_longer_interrupts_detection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     hass = await load_core(tmp_path)
-    source = "sensor.fan"
+    source = "sensor.dryer_power"
     attrs = {"device_class": "power", "unit_of_measurement": "W"}
     hass.states.async_set(source, "0", attrs)
     flow = hass.config_entries.flow
     result = await flow.async_init("devicemaker", context={"source": "user"})
-    result = await flow.async_configure(result["flow_id"], {"mode": "cooktop"})
+    result = await flow.async_configure(result["flow_id"], {"mode": "dryer"})
     result = await flow.async_configure(
         result["flow_id"],
         {
-            "name": "Cooktop",
-            "direct_power": source,
+            "name": "Dryer",
+            "source": source,
         },
     )
     entry = result["result"]
@@ -556,8 +614,13 @@ async def test_stale_input_cancels_pending_start(
         stop_watts=2,
         start_delay=30,
         stop_delay=0,
-        max_age=5,
     )
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "max_age": 5}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "max_age" not in entry.options
     hass.states.async_set(source, "80", attrs)
     await hass.async_block_till_done()
     assert entry.runtime_data.detector.pending == "active"
@@ -568,11 +631,12 @@ async def test_stale_input_cancels_pending_start(
         clock.setattr(dt_util, "utcnow", lambda: wall)
         await asyncio.sleep(0)
         await asyncio.sleep(0)
-        assert not entry.runtime_data.available
+        assert entry.runtime_data.available
+        assert entry.runtime_data.detector.state == "active"
         assert entry.runtime_data.detector.pending is None
-    hass.states.async_set(source, "80", attrs)
+    hass.states.async_set(source, "unavailable", attrs)
     await hass.async_block_till_done()
-    assert entry.runtime_data.available
+    assert not entry.runtime_data.available
     assert entry.runtime_data.stats["total_cycles"] == 0
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_stop(force=True)

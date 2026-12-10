@@ -39,6 +39,7 @@ PROFILE_DEFAULTS = {
         "stop_delay": 10,
     },
     "dishwasher": {
+        "eco_final_watts": 16,
         "start_watts": 10,
         "start_delay": 30,
         "stop_watts": 1,
@@ -50,7 +51,6 @@ PROFILE_DEFAULTS = {
 # Optional limits stay unset until edited. Resetting a pair removes both
 # sides, so an incomplete range can never reach the detector.
 OPTIONAL_GROUPS = {
-    "max_age": ("max_age",),
     "minimum_temperature": ("minimum_temperature",),
     "baseline_seconds": ("baseline_seconds",),
     "drying_phase": ("drying_watts", "drying_start_delay", "drying_duration"),
@@ -70,7 +70,10 @@ def initial_options(data: Mapping, saved: Mapping | None) -> dict[str, Any]:
         options["finished_hold"] = PROFILE_DEFAULTS["washing_machine"]["finished_hold"]
     if mode == "dishwasher":
         options.update(wait_for_drying=saved is None, drying_delay=600)
+        if saved is None:
+            options.update(eco_pattern=True, drying_watts=3, drying_start_delay=300)
     options.update(saved or {})
+    options.pop("max_age", None)
     if mode == "pc":
         if "socket" in data:
             options.setdefault("socket_cutoff", 1)
@@ -105,7 +108,7 @@ def initial_options(data: Mapping, saved: Mapping | None) -> dict[str, Any]:
 
 
 def reset_groups(mode: str, data: Mapping, options: Mapping) -> list[str]:
-    groups = ["max_age"] if mode != "wood_stove" or "max_age" in options else []
+    groups: list[str] = []
     if mode == "wood_stove" and not data.get("room_sources"):
         groups.append("minimum_temperature")
     elif mode == "dishwasher":
@@ -136,7 +139,9 @@ def number_keys(data: Mapping, options: Mapping) -> list[str]:
         keys.extend(OPTIONAL_GROUPS[group])
     return list(
         dict.fromkeys(
-            k for k in keys if k not in ("wait_for_drying", "allowed_seasons")
+            k
+            for k in keys
+            if k not in ("wait_for_drying", "eco_pattern", "allowed_seasons")
         )
     )
 

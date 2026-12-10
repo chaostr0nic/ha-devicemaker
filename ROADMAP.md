@@ -34,6 +34,7 @@ The user verified setup and reconfiguration in English and German on the local C
 ## Phase 4 — Appliances
 - [x] Support a user-selected binary washing-machine activity entity.
 - [x] Implement reusable power detector and configurable delays.
+- [x] Default new dishwashers to the household two-heating-stage Eco pattern with drying and final-pulse confirmation.
 - [x] Add washing machine, dryer and dishwasher power profiles.
 - [ ] Calibrate appliance thresholds and finished-state behavior.
 

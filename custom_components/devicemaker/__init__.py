@@ -49,7 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DeviceMakerConfigEntry) 
     )
     if is_new and area_id and ar.async_get(hass).async_get_area(area_id):
         devices.async_update_device(device.id, area_id=area_id)
-    if entry.data["profile"] == "cooktop" and "hood_run_delay" not in entry.options:
+    if "max_age" in entry.options or (
+        entry.data["profile"] == "cooktop" and "hood_run_delay" not in entry.options
+    ):
         hass.config_entries.async_update_entry(
             entry, options=initial_options(entry.data, entry.options)
         )

@@ -125,9 +125,6 @@
       "acknowledge_unload": {
         "name": "Als entladen markieren"
       },
-      "reset_max_age": {
-        "name": "Altersgrenze ausschalten"
-      },
       "reset_minimum_temperature": {
         "name": "Mindesttemperatur ausschalten"
       },
@@ -158,7 +155,7 @@
         "name": "Erkennungsgrund",
         "state": {
           "detection_disabled": "Erkennung ausgeschaltet",
-          "source_unavailable": "Erforderlicher Messwert fehlt, ist ungültig oder veraltet",
+          "source_unavailable": "Erforderlicher Messwert fehlt oder ist ungültig",
           "holding_stove_state": "Letzter Ofenstatus bleibt bis zu neuen Messwerten erhalten",
           "outdoor_unavailable": "Außentemperatur nicht verfügbar",
           "outdoor_cutoff": "Außentemperatur hat die Abschaltschwelle erreicht",
@@ -179,6 +176,7 @@
           "confirming_start": "Mindestdauer der Startbedingung noch nicht erreicht",
           "confirming_stop": "Mindestdauer der Stoppbedingung noch nicht erreicht",
           "drying_quiet_time": "Warten auf durchgehenden Standby nach der Trocknung",
+          "waiting_for_final_pulse": "Trocknung; Warten auf den letzten Leistungsimpuls",
           "finished_hold": "Abgeschlossener Zyklus wird angezeigt",
           "waiting_for_baseline": "Warten auf Rückkehr zur Basisfeuchte",
           "shower_confirmed": "Feuchteanstieg bestätigt; Duschende noch nicht erkannt",
@@ -196,8 +194,12 @@
       "temperature_rate": {"name": "Temperaturtrend an der Decke"},
       "status": {
         "name": "Status",
+        "state": {"active": "Aktiv", "off": "Aus", "drying": "Trocknet", "finished": "Fertig"}
+      },
+      "dishwasher_status": {
+        "name": "Status",
         "state": {
-          "active": "Aktiv",
+          "active": "Spült",
           "off": "Aus",
           "drying": "Trocknet",
           "finished": "Fertig"
@@ -221,6 +223,7 @@
       "last_end": {
         "name": "Letztes Ende"
       },
+      "energy": {"name": "Gesamtverbrauch"},
       "last_energy": {
         "name": "Energie im letzten Zyklus"
       },
@@ -260,6 +263,7 @@
       }
     },
     "switch": {
+      "eco_pattern": {"name": "Eco-Muster mit zwei Heizphasen"},
       "enabled": {
         "name": "Erkennung aktiviert"
       },
@@ -281,9 +285,7 @@
       }
     },
     "number": {
-      "max_age": {
-        "name": "Maximales Messwertalter"
-      },
+      "eco_final_watts": {"name": "Eco: Mindestleistung des letzten Impulses"},
       "minimum_temperature": {
         "name": "Mindesttemperatur bei Erkennung ohne Raumsensor"
       },

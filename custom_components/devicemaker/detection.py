@@ -24,6 +24,44 @@ class Detector:
         self.rate: float | None = None
         self.drying = False
         self.drying_start_due: float | None = None
+        self.eco_heat_groups = 0
+        self.eco_heat_gap: float | None = None
+        self.eco_final_pulse = False
+
+    def reset_eco(self) -> None:
+        self.eco_heat_groups = 0
+        self.eco_heat_gap = None
+        self.eco_final_pulse = False
+        self.drying = False
+        self.drying_start_due = None
+
+    def _eco_can_finish(self, watts: float, now: float) -> bool:
+        """Recognize the two separated heater groups before the low-power tail."""
+        if watts >= 1000:
+            if not self.eco_heat_groups or (
+                self.eco_heat_gap is not None and now - self.eco_heat_gap >= 600
+            ):
+                self.eco_heat_groups = min(2, self.eco_heat_groups + 1)
+            self.eco_heat_gap = None
+        elif self.eco_heat_groups and self.eco_heat_gap is None:
+            self.eco_heat_gap = now
+
+        if self.eco_heat_groups < 2 or watts > 20:
+            self.drying_start_due = None
+            self.drying = self.eco_final_pulse = False
+            return False
+        if not self.settings.get("wait_for_drying"):
+            return True
+        if self.drying_start_due is None and not self.drying:
+            self.drying_start_due = now + 300
+        if self.drying_start_due is not None and now < self.drying_start_due:
+            return False
+        self.drying_start_due = None
+        self.drying = True
+        if watts >= self.settings.get("eco_final_watts", 16):
+            self.eco_final_pulse = True
+            return False
+        return self.eco_final_pulse
 
     def clear_candidate(self) -> None:
         self.pending = self.candidate_due = None
@@ -33,9 +71,19 @@ class Detector:
         if self.pending == "active":
             return "confirming_start"
         if self.pending is not None:
-            if self.mode == "dishwasher" and self.settings.get("wait_for_drying"):
+            if (
+                self.mode == "dishwasher"
+                and self.settings.get("wait_for_drying")
+                and not self.settings.get("eco_pattern")
+            ):
                 return "drying_quiet_time"
             return "confirming_stop"
+        if (
+            self.drying
+            and self.settings.get("eco_pattern")
+            and not self.eco_final_pulse
+        ):
+            return "waiting_for_final_pulse"
         if self.state == "finished":
             return "finished_hold"
         if self.mode == "shower":
@@ -119,21 +167,41 @@ class Detector:
         stop = self.idle_input(value, activity_on)
         if stop:
             start = False
+        eco = self.mode == "dishwasher" and self.settings.get("eco_pattern")
+        if eco and value <= 20:
+            start = False
+        if eco and self.state == "active":
+            stop = self._eco_can_finish(value, now) and stop
         if self.state != "active" and start:
             delay = self.settings.get("start_delay", 0)
             self._confirm("active", delay, now)
+            if eco and self.state == "active":
+                self._eco_can_finish(value, now)
         elif self.state == "active" and stop:
             target = "finished" if profile_for(self.mode) in APPLIANCES else "off"
             delay = self.settings.get("stop_delay", 0)
-            if self.mode == "dishwasher" and self.settings.get("wait_for_drying"):
+            if (
+                not eco
+                and self.mode == "dishwasher"
+                and self.settings.get("wait_for_drying")
+            ):
                 delay = self.settings["drying_delay"]
+            if eco and not self.settings.get("wait_for_drying"):
+                delay = max(300, delay)
             self._confirm(target, delay, now)
         else:
             self.clear_candidate()
         if self.finished_until is not None and now >= self.finished_until:
             self.finished_until = None
             self.state = "off"
-        if self.mode == "dishwasher" and "drying_watts" in self.settings:
+        if eco:
+            if self.state != "active":
+                self.reset_eco()
+        elif (
+            self.mode == "dishwasher"
+            and "drying_watts" in self.settings
+            and self.settings.get("wait_for_drying")
+        ):
             if self.state != "active" or value > self.settings["drying_watts"]:
                 self.drying = False
                 self.drying_start_due = None
