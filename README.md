@@ -30,7 +30,9 @@ Requires **Home Assistant Core 2026.12.0 or later**.
 
 **PC smart plug:** Select the plug's power sensor when adding the PC. Any positive reading means on; exactly 0 W means off. To disconnect the plug after shutdown, also select its switch and enable **Turn off socket after PC shutdown** under **Configuration** (off by default). A drop from at least 1 W to below 1 W switches the plug off if it is on. Set the threshold below the lowest normal running power. Enabling the option, restarting Home Assistant, switching the plug on at 0 W, or recovering from missing readings does not trigger it. Shut down the PC normally; to boot a PC configured for power-on after AC restore, turn on its plug as usual. Disable any duplicate Home Assistant automation when using this option.
 
-Each device has a status, an active indicator, runtime measurements and a completed-cycle count. Cumulative runtime uses hours; current runtime uses minutes. Last runtime uses hours for washers and dishwashers and minutes for other profiles. If a status surprises you, check **Diagnostics → Detection reason** on the device page.
+**Related PC devices:** In setup or **Reconfigure**, enter the MAC address of the PC's network adapter (not the plug or router). Home Assistant can then show another device registered with that MAC, such as the FRITZ!Box PC client, under **Related**. Clear the field to remove the link.
+
+Each device has a status, an active indicator, runtime measurements and a completed-cycle count. Cumulative runtime and time since the last shower use hours. Current runtime uses hours for the wood stove and PC, minutes otherwise. Last runtime uses hours for PCs, washers and dishwashers, minutes otherwise. If a status surprises you, check **Diagnostics → Detection reason** on the device page.
 
 Optional numbers can be unset. Entering the first light-range bound initializes the other bound to the same value. Setting a drying-phase limit or estimate fills any missing drying ceiling from stop power and confirmation time with 60 seconds. Use the corresponding clear button to return to unconfigured behavior.
 

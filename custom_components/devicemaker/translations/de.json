@@ -37,6 +37,7 @@
           "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
           "socket": "Schalter der PC-Steckdose (optional)",
+          "mac_address": "MAC-Adresse des PC-Netzwerkadapters (optional)",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
@@ -78,6 +79,7 @@
           "hood_power": "Leistung der Dunstabzugshaube – indirekte Erkennung",
           "source": "Leistungssensor",
           "socket": "Schalter der PC-Steckdose (optional)",
+          "mac_address": "MAC-Adresse des PC-Netzwerkadapters (optional)",
           "energy": "Energiezähler (optional)",
           "window": "Fensterkontakt zur Lüftung",
           "temperature": "Raumtemperatur (optional)",
@@ -108,6 +110,7 @@
     },
     "error": {
       "cooktop_source_required": "Wähle die Leistung des Kochfelds, der Haube oder beide.",
+      "invalid_mac": "Gib eine 48-Bit-MAC-Adresse ein, zum Beispiel 02:00:00:00:00:01.",
       "duplicate_power": "Wähle unterschiedliche Leistungssensoren.",
       "washer_input_required": "Wähle einen Leistungssensor, einen Aktivitätssensor oder beide.",
       "invalid_area": "Wähle einen vorhandenen Bereich.",

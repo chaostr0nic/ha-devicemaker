@@ -37,6 +37,7 @@
           "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
           "socket": "PC socket switch (optional)",
+          "mac_address": "PC network adapter MAC address (optional)",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
@@ -78,6 +79,7 @@
           "hood_power": "Extractor power – indirect detection",
           "source": "Power sensor",
           "socket": "PC socket switch (optional)",
+          "mac_address": "PC network adapter MAC address (optional)",
           "energy": "Energy meter (optional)",
           "window": "Ventilation window contact",
           "temperature": "Room temperature (optional)",
@@ -108,6 +110,7 @@
     },
     "error": {
       "cooktop_source_required": "Select cooktop power, extractor power, or both.",
+      "invalid_mac": "Enter a 48-bit MAC address, for example 02:00:00:00:00:01.",
       "duplicate_power": "Select different power sensors.",
       "washer_input_required": "Select a power sensor, an activity sensor, or both.",
       "invalid_area": "Select an existing area.",

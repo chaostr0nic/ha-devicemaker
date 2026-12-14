@@ -160,9 +160,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass.DURATION
             self._attr_native_unit_of_measurement = "s"
             self._attr_suggested_unit_of_measurement = "min"
-            if key == "total_runtime" or (
-                key == "last_runtime"
-                and runtime.entry.data["profile"] in ("washing_machine", "dishwasher")
+            if (
+                key in ("total_runtime", "since_shower")
+                or (
+                    key == "last_runtime"
+                    and runtime.entry.data["profile"]
+                    in ("washing_machine", "dishwasher", "pc")
+                )
+                or (key == "current_runtime" and runtime.mode in ("pc", "wood_stove"))
             ):
                 self._attr_suggested_unit_of_measurement = "h"
             elif key == "last_ventilation_duration":
@@ -198,14 +203,14 @@ class ActivitySensor(DeviceMakerEntity, SensorEntity):
 
     async def async_prepare_to_add_to_hass(self) -> None:
         # HA initializes suggested units only for new entities. Apply the same
-        # defaults to v0.1.0 registrations, leaving explicit user options alone.
+        # defaults to existing registrations, leaving explicit user options alone.
         if self.device_class == SensorDeviceClass.DURATION:
             registry = er.async_get(self.hass)
             entity_id = registry.async_get_entity_id(
                 "sensor", self.platform.platform_name, self.unique_id
             )
             existing = registry.async_get(entity_id) if entity_id else None
-            if existing and existing.unit_of_measurement == "s":
+            if existing:
                 for domain, options in (
                     self.get_initial_entity_options() or {}
                 ).items():

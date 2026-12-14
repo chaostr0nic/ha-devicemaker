@@ -49,6 +49,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: DeviceMakerConfigEntry) 
     )
     if is_new and area_id and ar.async_get(hass).async_get_area(area_id):
         devices.async_update_device(device.id, area_id=area_id)
+    if profile == "pc":
+        connections = {
+            (kind, value)
+            for kind, value in device.connections
+            if kind != dr.CONNECTION_NETWORK_MAC
+        }
+        if mac := entry.data.get("mac_address"):
+            connections.add((dr.CONNECTION_NETWORK_MAC, mac))
+        if connections != device.connections:
+            devices.async_update_device(device.id, new_connections=connections)
     if "max_age" in entry.options or (
         entry.data["profile"] == "cooktop" and "hood_run_delay" not in entry.options
     ):

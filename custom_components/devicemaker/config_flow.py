@@ -1,5 +1,6 @@
 """Configure and reconfigure local virtual devices."""
 
+import re
 from typing import Any
 
 import probatio as vol
@@ -116,6 +117,8 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                 else vol.Optional
             )
             schema[field(field_name(key))] = EntitySelector(selector)
+        if self._mode == "pc":
+            schema[vol.Optional("mac_address")] = str
         if self._mode == "wood_stove":
             schema[vol.Optional("room_sources")] = EntitySelector(
                 EntitySelectorConfig(
@@ -143,6 +146,8 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
         device = None
         if entry:
             defaults["name"] = entry.title
+            if "mac_address" in entry.data:
+                defaults["mac_address"] = entry.data["mac_address"]
             device = dr.async_get(self.hass).async_get_device_by_identifier(
                 (DOMAIN, entry.entry_id), entry.entry_id
             )
@@ -178,6 +183,12 @@ class DeviceMakerConfigFlow(ConfigFlow, domain=DOMAIN):
                 "profile": profile_for(self._mode),
                 "mode": self._mode,
             }
+            if self._mode == "pc" and (mac := values.get("mac_address", "").strip()):
+                mac = dr.format_mac(mac)
+                if re.fullmatch(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
+                    data["mac_address"] = mac
+                else:
+                    errors["mac_address"] = "invalid_mac"
             if area_id := values.get("area_id"):
                 if ar.async_get(self.hass).async_get_area(area_id) is None:
                     errors["area_id"] = "invalid_area"
